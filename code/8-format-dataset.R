@@ -1,6 +1,5 @@
 library(tidyverse)
 library(sf)
-library(sfarrow)
 
 source("code/functions.R")
 
@@ -21,58 +20,77 @@ make_abbr_caps <- function(x, abbr) {
   )
 }
 
+# manual classifications where ICE's type fields are missing, stale, or
+# misleading; these win over the pattern rules below
+classification_overrides <-
+  tribble(
+    ~detention_facility_code , ~type_simplified_override , ~contracting_party_override          , ~note                  ,
+    "JFKTSNY"                , "CBP"                     , "CBP"                                , "typed In Transit"     ,
+    "BIINCCO"                , "Dedicated facility"      , "Private company"                    , "untyped; Denver CDF"  ,
+    "CVANXCA"                , "Dedicated facility"      , "Private company"                    , "untyped; GEO"         ,
+    "COLCASC"                , "Non-dedicated facility"  , "Private company"                    , "typed Hospital"       ,
+    "NASTRNY"                , "Hold room"               , "State, county, or local government" , "untyped"
+  ) |>
+  select(-note)
+
+# codes in ICE's booking data that are not detention facilities
+excluded_facilities <-
+  tribble(
+    ~detention_facility_code , ~note                    ,
+    "UCBPMCA"                , "administrative code"    ,
+    "BPC"                    , "closed"                 ,
+    "LIRSFCO"                , "ORR foster care"
+  )
+
 facility_formatted <-
   facility_augmented |>
   # TODO: need to remove things from dtm that have 0 people detained
-  # left_join(hospitals, by = c("name", "state")) |>
+  left_join(classification_overrides, by = "detention_facility_code") |>
   mutate(
     name = name |>
-      # one-off typo correction: "Crt" (seen in "Chavez Det Crt") -> "Ctr" so
-      # the existing ctr -> center abbrev expansion handles it.
+      # trailing "CO" is the state in Colorado, county everywhere else
+      str_replace(
+        regex("\\bco\\.?$", ignore_case = TRUE),
+        if_else(str_to_upper(state) %in% "CO", "Colorado", "co")
+      ) |>
+      # typo: "Crt" -> "Ctr" ("Chavez Det Crt")
       str_replace_all("\\b[Cc][Rr][Tt]\\b", "Ctr") |>
-      str_replace_all(regex("\\bmanhat\\b", ignore_case = TRUE), "Manhattan") |>
-      # insert a space when a period sits between two letters (e.g. "St.hospital"
-      # -> "St. hospital", "FED.CORR." -> "FED. CORR.") so title-case and word
-      # boundaries work properly downstream.
+      str_replace_all(
+        regex("\\bmanhat\\b", ignore_case = TRUE),
+        "Manhattan"
+      ) |>
+      # space after a period between letters ("FED.CORR." -> "FED. CORR.")
       str_replace_all("(?<=[A-Za-z])\\.(?=[A-Za-z])", ". ") |>
-      # strip periods only from single-letter acronyms (U.S., C.F., L.E.C.) so
-      # the single-letter-collapse step can re-join them. Preserve periods in
-      # word abbreviations (St., Ste., Mt., Jr., Inc.).
+      # strip periods from single-letter acronyms (U.S., C.F.), not St./Jr.
       str_replace_all("(?<=\\b[A-Za-z])\\.", " ") |>
       str_to_lower() |>
+      # squish first so spaced-initial expansions ("c i") still match
+      str_squish() |>
       str_replace_all(c(
         abbrev_expansions
       )) |>
-      # strip periods that now trail expanded abbreviations (e.g. "medical."
-      # after "med." was expanded). 4+ lowercase letters is long enough to
-      # exclude Saint/month/honorific abbreviations like St., Ste., Jr., Mt.
+      # strip periods trailing expanded abbreviations ("medical."); 4+ letters
+      # spares St., Ste., Jr., Mt.
       str_replace_all("(?<=[a-z]{4})\\.", "") |>
-      # normalize all apostrophe-like characters to curly ’ — including the
-      # straight ASCII ' that's common in source data, otherwise downstream
-      # apostrophe-aware fixes (cap-after-apostrophe, possessive-s undo) miss
-      # half of them and you get "Sheriff'S Office" output.
+      # normalize all apostrophes to curly ’ so the fixes below catch them
       str_replace_all("[‘’`']", "’") |>
       str_squish() |>
-      # collapse space-separated single letters into abbreviations (e.g. "u s" -> "US")
+      # collapse spaced single letters ("u s" -> "US")
       str_replace_all("(?:^|(?<= ))([a-z]( [a-z])+)(?= |$)", function(m) {
         str_to_upper(str_replace_all(m, " ", ""))
       }) |>
       tools::toTitleCase() |>
-      # capitalize letter after apostrophe (O'hare -> O'Hare). Line 55 above
-      # normalizes all apostrophes to the curly form (’), so this pattern
-      # must match curly, not straight.
+      # capitalize after apostrophe (O’hare -> O’Hare)
       str_replace_all("’([a-z])", function(m) {
         str_c("’", str_to_upper(str_sub(m, 2, 2)))
       }) |>
-      # capitalize letter after "Mc" prefix (Mccreary -> McCreary)
+      # Mccreary -> McCreary
       str_replace_all("\\bMc([a-z])", function(m) {
         str_c("Mc", str_to_upper(str_sub(m, 3, 3)))
       }) |>
-      # uppercase standalone single letters (initials like "g" in "Dale g Haile")
+      # uppercase single-letter initials ("Dale g Haile")
       str_replace_all("\\b([a-z])\\b", str_to_upper) |>
-      # fix possessive 's — the single-letter step above capitalizes it because
-      # the curly apostrophe is treated as a word boundary. Pattern uses curly
-      # since line 55 normalized everything to that form.
+      # undo the possessive ’S the step above creates
       str_replace_all("’S\\b", "’s") |>
       make_abbr_caps(
         abbr = c(
@@ -116,40 +134,33 @@ facility_formatted <-
           state.abb
         )
       ) |>
-      # normalize asymmetric spaces around hyphens: " -x" -> " - x", "x- " -> "x - "
+      # punctuation spacing: hyphens, commas, parentheses
       str_replace_all(" -(?=\\S)", " - ") |>
       str_replace_all("(?<=\\S)- ", " - ") |>
-      # ensure there is a space after commas
       str_replace_all(",([^ ])", ", \\1") |>
-      # ensure there is a space before an open parenthesis
       str_replace_all("([^ ])\\(", "\\1 (") |>
-      # and after close parenthesis
       str_replace_all("\\)([^ ])", ") \\1") |>
-      # drop , at end of name
       str_replace_all(",\\s*$", "") |>
-      # drop space before comma
       str_replace_all("\\s+,", ",") |>
-      # strip trailing period from state abbrev at end of name (e.g. "MS.")
+      # strip period after a trailing state abbrev ("MS.")
       str_replace_all(
         paste0("\\b(", paste(state.abb, collapse = "|"), ")\\.\\s*$"),
         "\\1"
       ) |>
-      # expand SO -> Sheriff's Office when preceded by Parish/County. Use the
-      # curly apostrophe to match the rest of the pipeline post-normalization.
+      # Parish/County SO -> Sheriff’s Office
       str_replace_all(
         "\\b(Parish|County)\\s+[Ss][Oo]\\b",
         "\\1 Sheriff’s Office"
       ) |>
-      # uppercase any remaining standalone SO (facility abbrev, either direction)
+      # uppercase any remaining standalone SO
       str_replace_all("\\b[Ss][Oo]\\b", "SO") |>
-      # add period to Saint abbreviations (St Luke's -> St. Luke's)
+      # St Luke’s -> St. Luke’s
       str_replace_all("\\bSt\\b(?=\\s+[A-Z])", "St.") |>
       str_squish(),
     address = address |>
       str_to_title() |>
-      # uppercase directional abbreviations NE/NW/SE/SW
+      # uppercase NE/NW/SE/SW and the state abbrev before a zip
       str_replace_all("\\b(Ne|Nw|Se|Sw)\\b", toupper) |>
-      # uppercase two-letter state abbrev before a zip
       str_replace_all("(?<=, )[A-Za-z]{2}(?=(?: \\d{5}|$))", toupper),
     address_full = address_full |>
       str_to_title() |>
@@ -157,241 +168,109 @@ facility_formatted <-
       str_replace_all("(?<=, )[A-Za-z]{2}(?=(?: \\d{5}|$))", toupper),
     city = city |> clean_city() |> str_to_title(),
     state = str_to_upper(state),
-    type = type |> str_to_title() |> replace_na(""),
-    type_detailed = type_detailed |> replace_na(""),
-    type = snakecase::to_title_case(
-      type,
-      abbreviations = c(
-        "IGSA",
-        "IGA",
-        "USMS",
-        "DIGSA",
-        "CDF",
-        "BOP",
-        "USBP",
-        "MOC",
-        "SPC",
-        "DOD",
-        "CBP"
-      )
-    ),
-    type_detailed = snakecase::to_title_case(
-      type_detailed,
-      abbreviations = c(
-        "IGSA",
-        "IGA",
-        "USMS",
-        "DIGSA",
-        "CDF",
-        "BOP",
-        "USBP",
-        "MOC",
-        "SPC",
-        "DOD",
-        "CBP"
-      )
-    ) |>
-      na_if(""),
 
-    # medical, hold, staging, dedicated govt contract, nondedicated govt contract, ice cdf, ice spc, cbp
-    type_simplified_old = case_when(
-      str_starts(detention_facility_code, "CBP") |
-        detention_facility_code %in%
-          c("JFKTSNY", "URSLATX") |
-        str_detect(type_detailed, "CBP|USBP") |
-        str_detect(type, "CBP|USBP") ~ "CBP",
+    # most recent ICE designation: type_detailed runs through 2026, type stops
+    # in 2024; upper-cased because sources differ in case
+    type_latest = coalesce(type_detailed, type) |> str_to_upper(),
 
-      str_detect(type, "Staging") |
-        str_detect(type_detailed, "Staging") ~ "Staging facility",
+    # CBP, staging, hold room, medical, dedicated, non-dedicated
+    type_simplified = coalesce(
+      type_simplified_override,
+      case_when(
+        str_starts(detention_facility_code, "CBP") |
+          str_detect(type_latest, "CBP|USBP") |
+          str_detect(
+            name,
+            "Border Patrol|Centralized Processing|\\bCPC\\b"
+          ) ~ "CBP",
 
-      str_detect(detention_facility_code, "HOLD") |
-        str_detect(type_detailed, "Hold") |
-        str_detect(type, "Hold") ~ "Hold room",
+        str_detect(type_latest, "STAGING") ~ "Staging facility",
 
-      detention_facility_code %in%
-        c("CSLLFTX", "THPSCTX") |
-        str_detect(type_detailed, "Hospital") |
-        str_detect(type, "Hospital") ~ "Medical",
+        str_ends(detention_facility_code, "HOLD") |
+          str_ends(type_latest, "HOLD") ~ "Hold room",
 
-      detention_facility_code == "BIINCCO" |
-        str_detect(type_detailed, "CDF") |
-        str_detect(type, "CDF") ~ "Private contract",
+        type_latest == "HOSPITAL" ~ "Medical",
 
-      str_detect(type_detailed, "SPC") |
-        str_detect(type, "SPC") ~ "Service processing center",
+        # dedicated = holds only ICE detainees. Exact matches so "USMS CDF"
+        # (shared Marshals contract) stays non-dedicated; "STATE" is Florida's
+        # immigration-only state sites
+        type_latest %in%
+          c(
+            "SPC",
+            "CDF",
+            "DIGSA",
+            "FAMILY",
+            "STATE"
+          ) ~ "Dedicated facility",
 
-      detention_facility_code %in%
-        c("TASTDTX", "DILLSAF", "HARRIMS", "FLDSSFS", "ABIRJVA") |
         str_starts(detention_facility_code, "GTMO") |
-        str_starts(detention_facility_code, "BOP") |
-        str_starts(detention_facility_code_alt, "BOP") |
+          str_starts(detention_facility_code, "BOP") |
+          str_starts(detention_facility_code_alt, "BOP") |
+          str_detect(
+            type_latest,
+            "IGSA|IGA|USMS CDF|JUVENILE|COUNTY|POLICE|STATE|BOP|DOD|MOC"
+          ) ~ "Non-dedicated facility",
+
         str_detect(
-          type_detailed,
-          "IGSA|IGA|DIGSA|County|Police|State|BOP|DOD|MOC"
-        ) |
+          name,
+          "Hospital|Medical|Health|Memorial|Rehab|\\bMc\\b"
+        ) ~ "Medical",
+
         str_detect(
-          type,
-          "IGSA|IGA|DIGSA|County|Police|State|BOP|DOD|MOC"
-        ) ~ "Government contract",
-
-      str_detect(
-        name,
-        "Hospital|Medical|Health|Memorial|Rehab|\\bMc\\b"
-      ) ~ "Medical",
-
-      str_detect(name, "County|PD|BRRJ|Correctional|Parish") |
-        detention_facility_code %in% "FLBAKCI" ~ "Government contract",
-
-      TRUE ~ type
-    ) |>
-      na_if(""),
-
-    type_simplified = case_when(
-      str_starts(detention_facility_code, "CBP") |
-        detention_facility_code %in%
-          c("JFKTSNY", "URSLATX") |
-        str_detect(type_detailed, "CBP|USBP") |
-        str_detect(type, "CBP|USBP") ~ "CBP",
-
-      str_detect(type, "Staging") |
-        str_detect(type_detailed, "Staging") ~ "Staging facility",
-
-      str_detect(detention_facility_code, "HOLD") |
-        str_detect(type_detailed, "Hold") |
-        str_detect(type, "Hold") ~ "Hold room",
-
-      detention_facility_code %in%
-        c("CSLLFTX", "THPSCTX") |
-        str_detect(type_detailed, "Hospital") |
-        str_detect(type, "Hospital") ~ "Medical",
-
-      detention_facility_code == "BIINCCO" |
-        str_detect(type_detailed, "CDF") |
-        str_detect(type, "CDF") ~ "Dedicated facility",
-
-      str_detect(type_detailed, "SPC") |
-        str_detect(type, "SPC") ~ "Service processing center", # should be dedicated?
-
-      type_detailed == "DIGSA" ~ "Dedicated facility",
-
-      detention_facility_code %in%
-        c("TASTDTX", "DILLSAF", "HARRIMS", "FLDSSFS", "ABIRJVA") |
-        str_starts(detention_facility_code, "GTMO") |
-        str_starts(detention_facility_code, "BOP") |
-        str_starts(detention_facility_code_alt, "BOP") |
-        str_detect(
-          type_detailed,
-          "IGSA|IGA|County|Police|State|BOP|DOD|MOC"
-        ) |
-        str_detect(
-          type,
-          "IGSA|IGA|County|Police|State|BOP|DOD|MOC"
+          name,
+          "County|Parish|Jail|Police|PD|BRRJ|Correctional|Detention Center"
         ) ~ "Non-dedicated facility",
 
-      str_detect(
-        name,
-        "Hospital|Medical|Health|Memorial|Rehab|\\bMc\\b"
-      ) ~ "Medical",
+        TRUE ~ type_latest
+      )
+    ),
 
-      str_detect(name, "County|PD|BRRJ|Correctional|Parish") |
-        detention_facility_code %in% "FLBAKCI" ~ "Non-dedicated facility",
+    contracting_party = coalesce(
+      contracting_party_override,
+      case_when(
+        detention_facility_code == "AFRC" ~ "ICE",
+        str_detect(type_latest, "USMS") ~ "USMS",
+        str_starts(detention_facility_code, "GTMO") |
+          str_detect(type_latest, "DOD|MOC") ~ "Department of Defense",
+        type_simplified == "CBP" ~ "CBP",
+        type_latest == "SPC" |
+          type_simplified %in% c("Hold room", "Staging facility") ~ "ICE",
+        type_simplified == "Medical" ~ "Medical",
+        str_detect(type_latest, "CDF") ~ "Private company",
+        str_detect(detention_facility_code, "BOP") |
+          str_detect(type_latest, "BOP") ~ "Bureau of Prisons",
+        type_simplified %in%
+          c(
+            "Dedicated facility",
+            "Non-dedicated facility"
+          ) ~ "State, county, or local government"
+      )
+    ),
 
-      TRUE ~ type
-    ) |>
-      na_if(""),
-
-    operator = case_when(
-      str_starts(detention_facility_code, "GTMO") |
-        str_detect(
-          type_detailed,
-          "MOD"
-        ) |
-        str_detect(
-          type,
-          "MOD"
-        ) ~ "Department of Defense",
-
-      str_starts(detention_facility_code, "CBP") |
-        detention_facility_code %in%
-          c("JFKTSNY", "URSLATX") |
-        str_detect(type_detailed, "CBP|USBP") |
-        str_detect(type, "CBP|USBP") ~ "CBP",
-
-      str_detect(type_detailed, "Staging") ~ "ICE",
-
-      str_detect(detention_facility_code, "HOLD") |
-        str_detect(type_detailed, "Hold") |
-        str_detect(type, "Hold") ~ "ICE",
-
-      detention_facility_code %in%
-        c("CSLLFTX", "THPSCTX") |
-        str_detect(type_detailed, "Hospital") |
-        str_detect(type, "Hospital") ~ "Medical",
-
-      detention_facility_code == "BIINCCO" |
-        str_detect(type_detailed, "CDF") |
-        str_detect(type, "CDF") ~ "Private company",
-
-      str_detect(type_detailed, "SPC") |
-        str_detect(type, "SPC") ~ "ICE", # ?
-
-      str_detect(detention_facility_code, "BOP") |
-        str_detect(type_detailed, "BOP") ~ "Bureau of Prisons",
-
-      detention_facility_code %in%
-        c("TASTDTX", "DILLSAF", "HARRIMS", "FLDSSFS", "ABIRJVA") |
-        str_detect(
-          type_detailed,
-          "IGSA|IGA|DIGSA|County|Police|State"
-        ) |
-        str_detect(
-          type,
-          "IGSA|IGA|DIGSA|County|Police|State"
-        ) ~ "State, county, or local government",
-
-      str_detect(
-        name,
-        "Hospital|Medical|Health|Memorial|Rehab|\\bMc\\b"
-      ) ~ "Medical",
-
-      str_detect(name, "County|PD|BRRJ|Correctional|Parish") |
-        detention_facility_code %in%
-          "FLBAKCI" ~ "State, county, or local government",
-
-      TRUE ~ type
-    ) |>
-      na_if(""),
-
-    type_population = case_when(
-      str_detect(type_detailed, "Juv") | str_detect(type, "Juv") ~ "Juvenile",
-      str_detect(type_detailed, "Fam") |
-        str_detect(type, "Fam") ~ "Family",
-      type_simplified %in% c("Hold room", "Staging facility") ~ "Mixed",
+    detainee_population = case_when(
+      str_detect(type_latest, "JUV") |
+        str_detect(name, "Juvenile") ~ "Juvenile",
+      str_detect(type_latest, "FAM") ~ "Family",
+      type_simplified %in%
+        c("CBP", "Hold room", "Staging facility") ~ "Mixed",
       TRUE ~ "Adult"
     ),
 
-    operator_simplified = case_when(
-      operator == "Private company" ~ "Private company",
-      operator == "ICE" ~ "ICE",
-      operator == "CBP" ~ "CBP",
-      TRUE ~ "Other government agency"
-    ),
-
-    owner = case_when(
-      type_simplified %in% c("Hold room", "Staging facility") ~ "ICE", # NEED TO ADD THE ICE OWNED SPCs
-      operator_simplified == "CBP" ~ "CBP",
-      operator_simplified == "Other government agency" ~ operator_simplified
-    ),
-
-    # docket = str_to_upper(docket),
-    over_under_72 = str_to_title(over_under_72)
+    stay_time_rule = case_when(
+      type_simplified == "Hold room" ~ "Under 12",
+      type_simplified %in% c("CBP", "Staging facility") ~ "Under 72",
+      type_simplified == "Dedicated facility" ~ "Over 72",
+      contracting_party %in%
+        c("Bureau of Prisons", "Department of Defense") ~ "Over 72",
+      type_simplified == "Non-dedicated facility" &
+        !is.na(over_under_72) ~ str_to_title(over_under_72),
+      is.na(over_under_72) ~ "Unknown"
+    )
   ) |>
   arrange(name) |>
-  # remove the cbp movement coordination area, not an actual facility
-  filter(!detention_facility_code == "UCBPMCA") |>
-  filter(!type_simplified == "Medical")
-
-stop() # need to sort out COLCASC
+  anti_join(excluded_facilities, by = "detention_facility_code") |>
+  # drop hospitals, keeping facilities whose type could not be classified
+  filter(is.na(type_simplified) | type_simplified != "Medical")
 
 facility_formatted <-
   facility_formatted |>
@@ -416,7 +295,11 @@ facility_formatted <-
     longitude,
     field_office,
     federal_court_district_of_confinement,
-    federal_court_circuit_of_confinement
+    federal_court_circuit_of_confinement,
+    type_simplified,
+    detainee_population,
+    contracting_party,
+    stay_time_rule
   )
 
 facility_formatted <-

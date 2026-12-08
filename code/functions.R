@@ -39,6 +39,8 @@ abbrev_expansions <- c(
   "\\bfdc\\b" = "federal detention center",
   "\\bhsi\\b" = "homeland security investigations",
   "\\bhc\\b" = "healthcare",
+  "\\bh m\\b" = "health memorial",
+  "\\bthop\\b" = "the hospitals of providence",
   "\\binst\\b" = "institution",
   "\\bcomm\\b" = "community",
   "\\bmeth\\b" = "methodist",
