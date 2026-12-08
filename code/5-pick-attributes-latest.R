@@ -154,7 +154,16 @@ facility_attributes_unmatched_manual <-
     "JTF CAMP SIX"                                                              , "FL"          , "GTMODCU"                ,
     "MIGRANT OPS CENTER MAIN A"                                                 , "FL"          , "GTMODCU"                ,
     "WICHITA COUNTY JAIL"                                                       , "TX"          , "WICHTTX"                ,
-    "DOD DETENTION FACILITY AT FORT BLISS"                                      , "TX"          , "EROFCB"
+    "DOD DETENTION FACILITY AT FORT BLISS"                                      , "TX"          , "EROFCB"                 ,
+    "BAKER CORRECTIONAL INSTITUTION"                                            , "FL"          , "FLBAKCI"                ,
+    "CALIFORNIA CITY IMMIGRATION PROCESSING CENTER"                             , "CA"          , "CACTYCA"                ,
+    "CAMBRIA COUNTY PRISON"                                                     , "PA"          , "CAMBRPA"                ,
+    "DAVIESS COUNTY DETENTION"                                                  , "KY"          , "DVCSDKY"                ,
+    "DILLEY PROCESSING SINGLE ADULT FEMALE"                                     , "TX"          , "DILLSAF"                ,
+    "FLORIDA SOFT-SIDED FACILITY"                                               , "FL"          , "FLDSSFS"                ,
+    "SOUTHERN REGIONAL"                                                         , "WV"          , "WVSOUTH"                ,
+    "WASHINGTON COUNTY JAIL (PURGATORY CORRECTIONAL FACILITY)"                  , "UT"          , "WASHCUT"                ,
+    "WESTERN REGIONAL JAIL AND CORRECTIONAL FACILITY"                           , "WV"          , "WVWESTR"
   )
 
 facility_attributes_unmatched_manual <-
@@ -340,6 +349,11 @@ facility_latest_values <-
   filter(
     variable == "address_full" |
       !source %in% c("vera", "marshall", 'noccc_hold_rooms')
+  ) |>
+  # facility type is ICE's own designation, so take it only from ICE sources;
+  # others (e.g. HIFLD's COUNTY / STATE / FEDERAL) use a different vocabulary
+  filter(
+    !variable %in% c("type", "type_detailed") | source %in% ice_sources
   ) |>
   arrange(
     detention_facility_code,
