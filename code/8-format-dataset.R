@@ -24,11 +24,6 @@ make_abbr_caps <- function(x, abbr) {
 facility_formatted <-
   facility_augmented |>
   # TODO: need to remove things from dtm that have 0 people detained
-  # XXWICHI is kept through the pipeline as a manual placeholder for Wichita
-  # County Jail (no ICE code yet); the code is blanked just before write.
-  mutate(
-    state = if_else(detention_facility_code == "XXWICHI", "TX", state)
-  ) |>
   # left_join(hospitals, by = c("name", "state")) |>
   mutate(
     name = name |>
@@ -197,22 +192,21 @@ facility_formatted <-
       )
     ) |>
       na_if(""),
-    # medical, hold/staging, family, juvenile, dod
-    # type_detailed = ERROR,
 
     # medical, hold, staging, dedicated govt contract, nondedicated govt contract, ice cdf, ice spc, cbp
-    type_ddp = case_when(
-      detention_facility_code %in%
-        c("CBPORIL", "JFKTSNY", "URSLATX") |
+    type_simplified_old = case_when(
+      str_starts(detention_facility_code, "CBP") |
+        detention_facility_code %in%
+          c("JFKTSNY", "URSLATX") |
         str_detect(type_detailed, "CBP|USBP") |
-        str_detect(type, "CBP|USBP") ~ "CBP hold room",
+        str_detect(type, "CBP|USBP") ~ "CBP",
 
       str_detect(type, "Staging") |
-        str_detect(type_detailed, "Staging") ~ "ICE staging facility",
+        str_detect(type_detailed, "Staging") ~ "Staging facility",
 
       str_detect(detention_facility_code, "HOLD") |
         str_detect(type_detailed, "Hold") |
-        str_detect(type, "Hold") ~ "ICE hold room",
+        str_detect(type, "Hold") ~ "Hold room",
 
       detention_facility_code %in%
         c("CSLLFTX", "THPSCTX") |
@@ -221,40 +215,24 @@ facility_formatted <-
 
       detention_facility_code == "BIINCCO" |
         str_detect(type_detailed, "CDF") |
-        str_detect(type, "CDF") ~ "Contract Detention Facility",
+        str_detect(type, "CDF") ~ "Private contract",
 
-      str_detect(type_detailed, "SPC") | str_detect(type, "SPC") ~ "ICE Service Processing Center",
-
-      str_starts(detention_facility_code, "GTMO") | str_detect(
-          type_detailed,
-          "DOD|MOC"
-        ) |
-        str_detect(
-          type,
-          "DOD|MOC"
-        ) ~ "Dept. of Defense",
-
-      str_starts(detention_facility_code, "BOP") |
-      str_starts(detention_facility_code_alt, "BOP") |
-      str_detect(
-          type_detailed,
-          "BOP"
-        ) |
-        str_detect(
-          type,
-          "BOP"
-        ) ~ "Federal Bureau of Prisons",
+      str_detect(type_detailed, "SPC") |
+        str_detect(type, "SPC") ~ "Service processing center",
 
       detention_facility_code %in%
-        c("TASTDTX", "DILLSAF", "HARRIMS", "FLDSSFS") |
+        c("TASTDTX", "DILLSAF", "HARRIMS", "FLDSSFS", "ABIRJVA") |
+        str_starts(detention_facility_code, "GTMO") |
+        str_starts(detention_facility_code, "BOP") |
+        str_starts(detention_facility_code_alt, "BOP") |
         str_detect(
           type_detailed,
-          "IGSA|IGA|DIGSA|County|Police|State"
+          "IGSA|IGA|DIGSA|County|Police|State|BOP|DOD|MOC"
         ) |
         str_detect(
           type,
-          "IGSA|IGA|DIGSA|County|Police|State"
-        ) ~ "Local government contract",
+          "IGSA|IGA|DIGSA|County|Police|State|BOP|DOD|MOC"
+        ) ~ "Government contract",
 
       str_detect(
         name,
@@ -262,25 +240,147 @@ facility_formatted <-
       ) ~ "Medical",
 
       str_detect(name, "County|PD|BRRJ|Correctional|Parish") |
-        detention_facility_code %in% "FLBAKCI" ~ "Local government contract",
+        detention_facility_code %in% "FLBAKCI" ~ "Government contract",
 
       TRUE ~ type
-    ),
-    male_female = male_female |>
-      str_to_lower() |>
-      recode_values(
-        "male" ~ "M",
-        "female" ~ "F",
-        "female/male" ~ "M/F"
-      ),
+    ) |>
+      na_if(""),
+
+    type_simplified = case_when(
+      str_starts(detention_facility_code, "CBP") |
+        detention_facility_code %in%
+          c("JFKTSNY", "URSLATX") |
+        str_detect(type_detailed, "CBP|USBP") |
+        str_detect(type, "CBP|USBP") ~ "CBP",
+
+      str_detect(type, "Staging") |
+        str_detect(type_detailed, "Staging") ~ "Staging facility",
+
+      str_detect(detention_facility_code, "HOLD") |
+        str_detect(type_detailed, "Hold") |
+        str_detect(type, "Hold") ~ "Hold room",
+
+      detention_facility_code %in%
+        c("CSLLFTX", "THPSCTX") |
+        str_detect(type_detailed, "Hospital") |
+        str_detect(type, "Hospital") ~ "Medical",
+
+      detention_facility_code == "BIINCCO" |
+        str_detect(type_detailed, "CDF") |
+        str_detect(type, "CDF") ~ "Dedicated facility",
+
+      str_detect(type_detailed, "SPC") |
+        str_detect(type, "SPC") ~ "Service processing center", # should be dedicated?
+
+      type_detailed == "DIGSA" ~ "Dedicated facility",
+
+      detention_facility_code %in%
+        c("TASTDTX", "DILLSAF", "HARRIMS", "FLDSSFS", "ABIRJVA") |
+        str_starts(detention_facility_code, "GTMO") |
+        str_starts(detention_facility_code, "BOP") |
+        str_starts(detention_facility_code_alt, "BOP") |
+        str_detect(
+          type_detailed,
+          "IGSA|IGA|County|Police|State|BOP|DOD|MOC"
+        ) |
+        str_detect(
+          type,
+          "IGSA|IGA|County|Police|State|BOP|DOD|MOC"
+        ) ~ "Non-dedicated facility",
+
+      str_detect(
+        name,
+        "Hospital|Medical|Health|Memorial|Rehab|\\bMc\\b"
+      ) ~ "Medical",
+
+      str_detect(name, "County|PD|BRRJ|Correctional|Parish") |
+        detention_facility_code %in% "FLBAKCI" ~ "Non-dedicated facility",
+
+      TRUE ~ type
+    ) |>
+      na_if(""),
+
+    operator = case_when(
+      str_starts(detention_facility_code, "GTMO") |
+        str_detect(
+          type_detailed,
+          "MOD"
+        ) |
+        str_detect(
+          type,
+          "MOD"
+        ) ~ "Department of Defense",
+
+      str_starts(detention_facility_code, "CBP") |
+        detention_facility_code %in%
+          c("JFKTSNY", "URSLATX") |
+        str_detect(type_detailed, "CBP|USBP") |
+        str_detect(type, "CBP|USBP") ~ "CBP",
+
+      str_detect(type_detailed, "Staging") ~ "ICE",
+
+      str_detect(detention_facility_code, "HOLD") |
+        str_detect(type_detailed, "Hold") |
+        str_detect(type, "Hold") ~ "ICE",
+
+      detention_facility_code %in%
+        c("CSLLFTX", "THPSCTX") |
+        str_detect(type_detailed, "Hospital") |
+        str_detect(type, "Hospital") ~ "Medical",
+
+      detention_facility_code == "BIINCCO" |
+        str_detect(type_detailed, "CDF") |
+        str_detect(type, "CDF") ~ "Private company",
+
+      str_detect(type_detailed, "SPC") |
+        str_detect(type, "SPC") ~ "ICE", # ?
+
+      str_detect(detention_facility_code, "BOP") |
+        str_detect(type_detailed, "BOP") ~ "Bureau of Prisons",
+
+      detention_facility_code %in%
+        c("TASTDTX", "DILLSAF", "HARRIMS", "FLDSSFS", "ABIRJVA") |
+        str_detect(
+          type_detailed,
+          "IGSA|IGA|DIGSA|County|Police|State"
+        ) |
+        str_detect(
+          type,
+          "IGSA|IGA|DIGSA|County|Police|State"
+        ) ~ "State, county, or local government",
+
+      str_detect(
+        name,
+        "Hospital|Medical|Health|Memorial|Rehab|\\bMc\\b"
+      ) ~ "Medical",
+
+      str_detect(name, "County|PD|BRRJ|Correctional|Parish") |
+        detention_facility_code %in%
+          "FLBAKCI" ~ "State, county, or local government",
+
+      TRUE ~ type
+    ) |>
+      na_if(""),
+
     type_population = case_when(
+      str_detect(type_detailed, "Juv") | str_detect(type, "Juv") ~ "Juvenile",
       str_detect(type_detailed, "Fam") |
         str_detect(type, "Fam") ~ "Family",
-      str_detect(type_detailed, "Juv") | str_detect(type, "Juv") ~ "Juvenile",
-      male_female == "M/F" ~ "Adult (male/female)",
-      male_female == "M" ~ "Adult (male)",
-      male_female == "F" ~ "Adult (female)",
-      TRUE ~ "Adult (unknown gender)"
+      type_simplified %in% c("Hold room", "Staging facility") ~ "Mixed",
+      TRUE ~ "Adult"
+    ),
+
+    operator_simplified = case_when(
+      operator == "Private company" ~ "Private company",
+      operator == "ICE" ~ "ICE",
+      operator == "CBP" ~ "CBP",
+      TRUE ~ "Other government agency"
+    ),
+
+    owner = case_when(
+      type_simplified %in% c("Hold room", "Staging facility") ~ "ICE", # NEED TO ADD THE ICE OWNED SPCs
+      operator_simplified == "CBP" ~ "CBP",
+      operator_simplified == "Other government agency" ~ operator_simplified
     ),
 
     # docket = str_to_upper(docket),
@@ -288,7 +388,10 @@ facility_formatted <-
   ) |>
   arrange(name) |>
   # remove the cbp movement coordination area, not an actual facility
-  filter(!detention_facility_code == "UCBPMCA")
+  filter(!detention_facility_code == "UCBPMCA") |>
+  filter(!type_simplified == "Medical")
+
+stop() # need to sort out COLCASC
 
 facility_formatted <-
   facility_formatted |>
@@ -311,29 +414,11 @@ facility_formatted <-
     address_full,
     latitude,
     longitude,
-    type,
-    type_detailed,
-    type_ddp,
-    type_population,
-    male_female,
-    over_under_72,
     field_office,
     federal_court_district_of_confinement,
-    federal_court_circuit_of_confinement,
-    days_with_detentions_daily_last_year,
-    days_with_detentions_midnight_last_year,
-    average_daily_population_last_year,
-    average_midnight_population_last_year,
-    max_daily_population_last_year,
-    max_midnight_population_last_year
+    federal_court_circuit_of_confinement
   )
 
-# XX-prefix codes are internal placeholders for facilities that have no real
-# ICE code yet — XXWICHI (hand-curated for Wichita County Jail) and synthetic
-# codes generated by 0-match-website-new-facilities.R for unmatched website
-# facilities. Blank them in the final outputs so downstream users see no code
-# rather than the internal marker; the rows themselves stay so the facility
-# info is still visible.
 facility_formatted <-
   facility_formatted |>
   mutate(
@@ -358,9 +443,9 @@ facility_formatted_sf <-
     remove = FALSE
   )
 
-sfarrow::st_write_parquet(
+st::st_write(
   facility_formatted_sf,
-  "data/facilities-latest-sf.parquet"
+  "data/facilities-latest-sf.parquet",
 )
 
 temp_dir <- tempdir()
