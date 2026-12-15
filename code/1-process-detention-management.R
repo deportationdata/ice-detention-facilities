@@ -1,93 +1,52 @@
 library(tidyverse)
 library(readxl)
 
-metadata <- read_rds("~/github/deportationdata.org/resources/metadata.rds")
-
-files_not_skip6 <- tribble(
-  ~name                              , ~id             , ~skip ,
-  "FY23_detentionStats.xlsx"         , "1836545074923" ,     5 ,
-  "FY23_detentionStats10312023.xlsx" , "1940908029365" ,     5 ,
-  "FY24_detentionStats03292024.xlsx" , "1941082281029" ,     3 ,
-  "FY24_detentionStats05132024.xlsx" , "1941086522189" ,     5 ,
-  "FY24_detentionStats08292024.xlsx" , "1941082436598" ,     5 ,
-  "FY24_detentionStats11222023.xlsx" , "1940906505313" ,     5 ,
-
-  ""                                 , "2134352283737" ,     9 ,
-  ""                                 , "2122521469710" ,     9 ,
-  ""                                 , "2098254904000" ,     9 ,
-  ""                                 , "2084169781953" ,     9 ,
-  ""                                 , "2068761030753" ,     9
-)
-
-detention_management_files <-
-  metadata |>
-  filter(
-    str_detect(name, "detentionStats")
-  ) |>
-  left_join(files_not_skip6 |> select(-name), by = "id") |>
-  mutate(skip = if_else(is.na(skip), 6L, skip)) |>
-  mutate(
-    url = glue::glue(
-      "https://ucla.app.box.com/index.php?rm=box_download_shared_file&shared_name=9d8qnnduhus4bd5mwqt7l95kz34fic2v&file_id=f_{id}",
-    )
-  )
+# ICE's detention statistics releases, parsed in the ice-detention-management
+# repo (clone it alongside this one, with LFS files): one row per facility
+# per release
+dtm_dir <- "~/github/ice-detention-management"
 
 facilities <-
-  detention_management_files$url |>
-  set_names(detention_management_files$name) |>
-  map2_dfr(
-    detention_management_files$skip,
-    ~ {
-      # Download to temporary file first
-      dl <- tempfile(fileext = ".xlsx")
-      download.file(.x, destfile = dl, mode = "wb")
+  arrow::read_parquet(file.path(dtm_dir, "data/facilities.parquet")) |>
+  as_tibble() |>
+  rename(date = file_date)
 
-      shts <- excel_sheets(dl)
-      sht <- shts[which(str_detect(shts, "Facilities"))]
+# that file leaves out the 2021-01-07 release, a one-off full list of 1,882
+# facilities that is the only release to cover hold rooms, hospitals,
+# juvenile and ORR sites
+full_list_path <- file.path(
+  dtm_dir,
+  "spreadsheets/2021-01-07_FY21-detentionstats.xlsx"
+)
+full_list_sheet <- excel_sheets(full_list_path) |> str_subset("^Facilities")
+# cell_rows() keeps leading blank rows, which read_excel() otherwise drops
+full_list_header_row <-
+  read_excel(
+    full_list_path,
+    sheet = full_list_sheet,
+    col_types = "text",
+    col_names = FALSE,
+    range = cell_rows(1:30)
+  ) |>
+  mutate(row = row_number()) |>
+  filter(if_any(-row, \(x) x %in% "Name")) |>
+  pull(row) |>
+  first()
 
-      read_excel(
-        dl,
-        sheet = sht,
-        col_types = "text",
-        skip = .y
-      )
-    },
-    .id = "file"
+facilities_full_list <-
+  read_excel(
+    full_list_path,
+    sheet = full_list_sheet,
+    col_types = "text",
+    skip = full_list_header_row - 1
   ) |>
   janitor::clean_names() |>
-  mutate(file = basename(file)) |>
-  mutate(row = row_number(), .after = "file", .by = "file")
+  select(any_of(names(facilities))) |>
+  mutate(date = as.Date("2021-01-07"))
+
 facilities_df <-
-  facilities |>
-  filter(!is.na(name), !is.na(address)) |>
-  mutate(
-    fy = str_extract(file, "(?<=FY)\\d{2}"),
-
-    # last 6- or 8-digit run anywhere in the filename
-    date_str = str_extract_all(file, "\\d{6,8}") |>
-      map_chr(~ dplyr::last(.x, default = NA_character_)),
-
-    # parse:
-    # - 8 digits: assume MMDDYYYY
-    # - 6 digits: if first two <= 12 => MMDDYY, else => YYMMDD
-    date_raw = case_when(
-      str_length(date_str) == 8 ~ mdy(date_str),
-
-      str_length(date_str) == 6 ~ {
-        mm <- suppressWarnings(as.integer(str_sub(date_str, 1, 2)))
-        if_else(
-          !is.na(mm) & mm <= 12L,
-          mdy(date_str), # MMDDYY
-          ymd(date_str) # YYMMDD
-        )
-      },
-
-      TRUE ~ as.Date(NA)
-    ),
-
-    date = coalesce(date_raw, as.Date(str_c("20", fy, "-12-31")))
-  ) |>
-  select(-date_str, -date_raw)
+  bind_rows(facilities, facilities_full_list) |>
+  filter(!is.na(name), !is.na(address))
 
 # correct data errors
 facilities_df <-
@@ -152,6 +111,24 @@ facilities_df <-
         "MCELHATTAN",
       TRUE ~ city
     ),
+    # the 2026-02-02 release labels Eastern Regional Jail's row with the name
+    # of a Kentucky jail
+    name = case_when(
+      name == "DAVIESS COUNTY DETENTION" &
+        city == "MARTINSBURG" &
+        state == "WV" ~
+        "EASTERN REGIONAL JAIL",
+      TRUE ~ name
+    ),
+  ) |>
+  # a few rows have no state: take it from the same facility's other releases
+  mutate(
+    state = if_else(
+      is.na(state) & n_distinct(state, na.rm = TRUE) == 1,
+      first(state, na_rm = TRUE),
+      state
+    ),
+    .by = c(name, city)
   )
 
 facilities_df <-
