@@ -24,11 +24,11 @@ make_abbr_caps <- function(x, abbr) {
 # misleading; these win over the pattern rules below
 classification_overrides <-
   tribble(
-    ~detention_facility_code , ~type_simplified_override , ~contracting_party_override          , ~note                  ,
-    "JFKTSNY"                , "CBP"                     , "CBP"                                , "typed In Transit"     ,
-    "BIINCCO"                , "Dedicated facility"      , "Private company"                    , "untyped; Denver CDF"  ,
-    "CVANXCA"                , "Dedicated facility"      , "Private company"                    , "untyped; GEO"         ,
-    "COLCASC"                , "Non-dedicated facility"  , "Private company"                    , "typed Hospital"       ,
+    ~detention_facility_code , ~type_simplified_override , ~contracting_party_override          , ~note                 ,
+    "JFKTSNY"                , "CBP"                     , "CBP"                                , "typed In Transit"    ,
+    "BIINCCO"                , "Dedicated facility"      , "Private company"                    , "untyped; Denver CDF" ,
+    "CVANXCA"                , "Dedicated facility"      , "Private company"                    , "untyped; GEO"        ,
+    "COLCASC"                , "Non-dedicated facility"  , "Private company"                    , "typed Hospital"      ,
     "NASTRNY"                , "Hold room"               , "State, county, or local government" , "untyped"
   ) |>
   select(-note)
@@ -36,10 +36,10 @@ classification_overrides <-
 # codes in ICE's booking data that are not detention facilities
 excluded_facilities <-
   tribble(
-    ~detention_facility_code , ~note                    ,
-    "UCBPMCA"                , "administrative code"    ,
-    "BPC"                    , "closed"                 ,
-    "LIRSFCO"                , "ORR foster care"
+    ~detention_facility_code , ~note                 ,
+    "UCBPMCA"                , "administrative code" ,
+    "BPC"                    , "closed"              ,
+    "LIRSFCO"                , "ORR"
   )
 
 facility_formatted <-
@@ -326,9 +326,9 @@ facility_formatted_sf <-
     remove = FALSE
   )
 
-st::st_write(
+sf::st_write(
   facility_formatted_sf,
-  "data/facilities-latest-sf.parquet",
+  "data/facilities-latest-sf.parquet"
 )
 
 temp_dir <- tempdir()
