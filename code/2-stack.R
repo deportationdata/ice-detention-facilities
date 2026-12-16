@@ -1,6 +1,10 @@
 library(tidyverse)
 library(tidylog)
 
+# The detentions file read from GitHub below is over 1 GB; R's default 60-second
+# download timeout is too short for it on a slow connection.
+options(timeout = max(600, getOption("timeout")))
+
 source("code/functions.R")
 
 # analysis on all fields
