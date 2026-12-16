@@ -160,6 +160,26 @@ name_code_match <-
     "data/facilities-name-code-match.parquet"
   )
 
+facility_capacity <-
+  arrow::read_parquet(
+    "data/facilities-capacity.parquet"
+  )
+
+# a capacity row stops matching if its code changes, e.g. when a placeholder
+# XX code is replaced with ICE's own code
+unmatched_capacity_codes <-
+  setdiff(
+    facility_capacity$detention_facility_code,
+    facility_list$detention_facility_code
+  )
+
+if (length(unmatched_capacity_codes) > 0) {
+  warning(
+    "Codes in inputs/facility_capacity.csv not in the facility list: ",
+    str_c(unmatched_capacity_codes, collapse = ", ")
+  )
+}
+
 facility_final <-
   facility_list |>
   as_tibble() |>
@@ -214,6 +234,7 @@ facility_final <-
     longitude = coalesce(longitude_manual, longitude)
   ) |>
   select(-latitude_manual, -longitude_manual) |>
+  left_join(facility_capacity, by = "detention_facility_code") |>
   select(-aor) |>
   # Hold rooms whose currently-picked address comes from NOCCC research that
   # doesn't hold up on review (see audit notes). Blank address/city/zip/lat/lon

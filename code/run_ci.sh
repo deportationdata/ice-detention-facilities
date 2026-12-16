@@ -10,6 +10,8 @@ set -e
 
 # Manual address overrides (depends only on inputs/addresses_manual2.csv)
 Rscript code/1-process-manual-edits.R
+# Stated capacity figures (depends only on inputs/facility_capacity.csv)
+Rscript code/1-process-capacity.R
 # 1-process-ice-website.R is run earlier in the workflow against today's scrape
 
 Rscript code/2-stack.R

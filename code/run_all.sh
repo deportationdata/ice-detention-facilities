@@ -1,6 +1,7 @@
 #!/bin/bash
 set -e
 
+Rscript code/1-process-capacity.R
 Rscript code/1-process-dedicated-nondedicated.R
 Rscript code/1-process-detention-data.R
 Rscript code/1-process-detention-management.R

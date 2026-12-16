@@ -291,7 +291,11 @@ facility_formatted <-
     longitude,
     field_office,
     federal_court_district_of_confinement,
-    federal_court_circuit_of_confinement
+    federal_court_circuit_of_confinement,
+    capacity_ice_beds,
+    capacity_ice_beds_year,
+    capacity_facility,
+    capacity_facility_year
     # days_with_detentions_daily_last_year,
     # days_with_detentions_midnight_last_year,
     # average_daily_population_last_year,
