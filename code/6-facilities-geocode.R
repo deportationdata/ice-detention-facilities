@@ -1,6 +1,8 @@
 library(tidyverse)
 library(tidygeocoder)
 
+source("code/functions.R")
+
 facility_latest_values <-
   arrow::read_parquet(
     "data/facilities-latest-values-long.parquet"
@@ -27,7 +29,8 @@ facility_list <-
       ),
     date >= as.Date("2025-01-01")
   ) |>
-  distinct(detention_facility_code)
+  distinct(detention_facility_code) |>
+  union(tibble(detention_facility_code = facility_list_exceptions))
 
 facilities_to_geocode <-
   facility_latest_values |>

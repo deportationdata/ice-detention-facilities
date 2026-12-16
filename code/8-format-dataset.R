@@ -26,10 +26,17 @@ classification_overrides <-
   tribble(
     ~detention_facility_code , ~type_simplified_override , ~contracting_party_override          , ~note                 ,
     "JFKTSNY"                , "CBP"                     , "CBP"                                , "typed In Transit"    ,
-    "BIINCCO"                , "Dedicated facility"      , "Private company"                    , "untyped; Denver CDF" ,
-    "CVANXCA"                , "Dedicated facility"      , "Private company"                    , "untyped; GEO"        ,
+    "BIINCCO"                , "Unknown"                 , "Private company"                    , "untyped; BI (GEO)"   ,
+    "CVANXCA"                , "Dedicated facility"      , "Private company"                    , "typed CDF; GEO"      ,
     "COLCASC"                , "Non-dedicated facility"  , "Private company"                    , "typed Hospital"      ,
-    "NASTRNY"                , "Hold room"               , "State, county, or local government" , "untyped"
+    "NASTRNY"                , "Hold room"               , "ICE"                                , "untyped; ICE intake" ,
+    "JENATLA"                , "Staging facility"        , "State, county, or local government" , "typed STAGING; IGSA" ,
+    "GCPFCKS"                , "Staging facility"        , "State, county, or local government" , "typed STAGING; IGSA" ,
+    "LEXFCKY"                , "Staging facility"        , "USMS"                               , "typed STAGING; USMS" ,
+    "EPSSFTX"                , "Staging facility"        , "Department of Defense"              , "typed STAGING; Army" ,
+    "XXALXFM"                , "Staging facility"        , "State, county, or local government" , "untyped; IGSA"       ,
+    "XXAPPLE"                , "Dedicated facility"      , "Private company"                    , "untyped; CoreCivic"  ,
+    "XXWINTO"                , "Dedicated facility"      , "Private company"                    , "untyped; GEO"
   ) |>
   select(-note)
 
@@ -39,11 +46,71 @@ excluded_facilities <-
     ~detention_facility_code , ~note                 ,
     "UCBPMCA"                , "administrative code" ,
     "BPC"                    , "closed"              ,
-    "LIRSFCO"                , "ORR"
+    "AFRC"                   , "closed"              ,
+    "LIRSFCO"                , "ORR"                 ,
+    "BARRECA"                , "booking error"       ,
+    "NATJVWY"                , "booking error"       ,
+    "EPCJUVI"                , "booking error"
   )
+
+# a few stray bookings are expected at the booking errors; more than that means
+# the facility may really be in use and should be reviewed
+max_stays_booking_error <- 10
+
+booking_errors_in_use <-
+  arrow::read_parquet("data/facilities-recent-stays.parquet") |>
+  inner_join(
+    excluded_facilities |> filter(note == "booking error"),
+    by = "detention_facility_code"
+  ) |>
+  filter(n_stays_since_2025 > max_stays_booking_error)
+
+if (nrow(booking_errors_in_use) > 0) {
+  stop(
+    "Excluded as booking errors but with more than ",
+    max_stays_booking_error,
+    " stays since Jan 1 2025: ",
+    str_c(
+      booking_errors_in_use$detention_facility_code,
+      " (",
+      booking_errors_in_use$n_stays_since_2025,
+      ")",
+      collapse = ", "
+    ),
+    ". Review whether to keep them in excluded_facilities."
+  )
+}
+
+# where we learned of each facility: ICE's detention records wherever it has a
+# 2025+ row in them; otherwise the source in functions.R or ICE's website
+recent_ice_sources <-
+  arrow::read_parquet(
+    "data/facilities-attributes-cleaned-with-codes.parquet"
+  ) |>
+  filter(
+    source %in% c("detentions", "detention_management", "website"),
+    date >= as.Date("2025-01-01")
+  ) |>
+  distinct(detention_facility_code, source)
+
+facilities_in_records <-
+  recent_ice_sources |>
+  filter(source != "website")
+
+non_record_sources <-
+  bind_rows(
+    facility_list_exception_sources,
+    recent_ice_sources |>
+      filter(source == "website") |>
+      mutate(source = "ICE website: https://www.ice.gov/detention-facilities")
+  ) |>
+  anti_join(facilities_in_records, by = "detention_facility_code") |>
+  distinct(detention_facility_code, .keep_all = TRUE)
 
 facility_formatted <-
   facility_augmented |>
+  left_join(non_record_sources, by = "detention_facility_code") |>
+  mutate(source = coalesce(source, "ICE detention records")) |>
   # TODO: need to remove things from dtm that have 0 people detained
   left_join(classification_overrides, by = "detention_facility_code") |>
   mutate(
@@ -228,7 +295,6 @@ facility_formatted <-
     contracting_party = coalesce(
       contracting_party_override,
       case_when(
-        detention_facility_code == "AFRC" ~ "ICE",
         str_detect(type_latest, "USMS") ~ "USMS",
         str_starts(detention_facility_code, "GTMO") |
           str_detect(type_latest, "DOD|MOC") ~ "Department of Defense",
@@ -248,6 +314,9 @@ facility_formatted <-
     ),
 
     detainee_population = case_when(
+      detention_facility_code == "BIINCCO" ~ "Mixed",
+      detention_facility_code == "KCCDCTX" ~ "Adult",
+      detention_facility_code == "MSF" ~ "Adult",
       str_detect(type_latest, "JUV") |
         str_detect(name, "Juvenile") ~ "Juvenile",
       str_detect(type_latest, "FAM") ~ "Family",
@@ -278,6 +347,7 @@ facility_formatted <-
     detention_facility_code,
     # detention_facility_code_alt, # not needed for the 2025 forward period
     name,
+    source,
     address,
     city,
     county,
@@ -328,7 +398,8 @@ facility_formatted_sf <-
 
 sf::st_write(
   facility_formatted_sf,
-  "data/facilities-latest-sf.parquet"
+  "data/facilities-latest-sf.parquet",
+  delete_dsn = TRUE
 )
 
 temp_dir <- tempdir()
@@ -342,7 +413,9 @@ st_write(
         make.unique()
     ),
   temp_shp_path,
-  append = FALSE
+  append = FALSE,
+  # the default encoding has no curly apostrophe and writes "?" instead
+  layer_options = "ENCODING=UTF-8"
 )
 
 # create a zip file with all necessary shapefile components
@@ -355,7 +428,8 @@ zip(
     file.path(temp_dir, "facilities-latest.shp"),
     file.path(temp_dir, "facilities-latest.dbf"),
     file.path(temp_dir, "facilities-latest.prj"),
-    file.path(temp_dir, "facilities-latest.shx")
+    file.path(temp_dir, "facilities-latest.shx"),
+    file.path(temp_dir, "facilities-latest.cpg")
   ),
   flags = "-j"
 )

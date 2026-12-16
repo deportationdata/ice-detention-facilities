@@ -10,8 +10,8 @@ team-geocoding,MONMONJ,Monmouth County Jail,"1 Waterworks Road, Freehold, NJ 077
 team-geocoding,NASTRNY,Nassau County ICE Trailer,"100 Carman Avenue, East Meadow, NY 11554",100 Carman Avenue,East Meadow,NY,40.73516338,-73.55269653,11554,2
 team-geocoding,NASSANY,Nassau County Correctional Center,"100 Carman Avenue, East Meadow, NY 11554",100 Carman Avenue,East Meadow,NY,40.73516338,-73.55269653,11554,2
 team-geocoding,SUFFONY,Suffolk County Correctional Facility,"100 Center Drive, Riverhead, NY 11901",100 Center Drive,Riverhead,NY,40.91445158,-72.67250986,11901,2
-team-geocoding,CHMCINY,Courthouse Usm Cntl Islip,"100 Federal Plaza, Central Islip, NY 11722",100 Federal Plaza,Central Islip,NY,40.75988623,-73.1914954,11722,3
-hold,CIPHOLD,Central Islip Hold Room,"100 Federal Plaza, Central Islip, NY 11722",100 Federal Plaza,Central Islip,NY,40.75927388,-73.19042741,11722,2
+team-geocoding,CHMCINY,Courthouse Usm Cntl Islip,"310 Federal Plaza, Central Islip, NY 11722",310 Federal Plaza,Central Islip,NY,40.75988623,-73.1914954,11722,3
+hold,CIPHOLD,Central Islip Hold Room,"535 Federal Plaza, Central Islip, NY 11722",535 Federal Plaza,Central Islip,NY,40.75927388,-73.19042741,11722,2
 team-geocoding,BFLHPNY,Buffalo General Hospital,"100 High Street, Buffalo, NY 14203",100 High Street,Buffalo,NY,42.90083971,-78.86576317,14203,2
 team-geocoding,BAYAMPR,Bayamon Hospital,"100 Laurel Avenue, Bayamon, PR 00956",100 Laurel Avenue,Bayamon,PR,18.36788498,-66.15406202,956,2
 team-geocoding,BTSHOMI,Corewell Health Gr Hospital-Butterworth,"100 Michigan St NE, Grand Rapids, MI 49503",100 Michigan St NE,Grand Rapids,MI,42.9701578,-85.66538389,49503,2
@@ -438,7 +438,7 @@ team-geocoding,CHASEKS,Chase County Jail,"301 South Walnut, Cottonwood Falls, KS
 hold,WNTHOLD,Wenatchee Hold Room,"301 Yakima St, Wenatchee, WA 98801",301 Yakima St,Wenatchee,WA,47.4205823,-120.3119796,98801,4
 team-geocoding,LINCONE,Lincoln County Detention Center,"302 N Jeffers Street, North Platte, NE 69101",302 N Jeffers Street,North Platte,NE,41.13569388,-100.7639978,69101,4
 team-geocoding,BOONEKY,Boone County Jail,"3020 Conrad Lane, Burlington, KY 41005",3020 Conrad Lane,Burlington,KY,39.03647808,-84.72845962,41005,2
-team-geocoding,FIPCDGA,Folkston ICE Processing Center,"3026 Hwy 252 E, Folkston, GA 31537",3026 Hwy 252 E,Folkston,GA,30.87362191,-81.97934365,31537,2
+team-geocoding,FIPCDGA,Folkston D Ray ICE Processing Center,"3262 Hwy 252 E, Folkston, GA 31537",3262 Hwy 252 E,Folkston,GA,30.87362191,-81.97934365,31537,2
 team-geocoding,FIPCMGA,Folkston ICE Processing Center (Main),"3026 Hwy 252 E, Folkston, GA 31537",3026 Hwy 252 E,Folkston,GA,30.87210016,-81.98234889,31537,4
 team-geocoding,BROWNWI,Brown County Jail,"3030 Curry Ln, Green Bay, WI 54311",3030 Curry Ln,Green Bay,WI,44.52205942,-87.93163593,54311,4
 team-geocoding,INMIAMI,Miami Correctional Facility (Mcf),"3038 West 850s, Bunker Hill, IN 46914",3038 West 850s,Bunker Hill,IN,40.64428381,-86.1314789,46914,2
@@ -479,7 +479,7 @@ team-geocoding,BRLHOAK,Bartlett Regional Hospital,"3260 Hospital Dr, Juneau, AK 
 team-geocoding,JKPCCLA,Jackson Parish Correctional Center,"327 Industrial Drive, Jonesboro, LA 71251",327 Industrial Drive,Jonesboro,LA,32.21524643,-92.71586213,71251,8
 team-geocoding,BLOJVTN,Blount County Juvenile Detention Center,"329 Court St, Maryville, TN 37804",329 Court St,Maryville,TN,35.75459515,-83.96930017,37804,4
 team-geocoding,MARIOFL,Marion County Jail,"3290 Nw 10th St, Ocala, FL 34475",3290 Nw 10th St,Ocala,FL,29.19503591,-82.17477409,34475,3
-team-geocoding,MSF,Miami Staging Facility,"33 Ne 4th St, Miami, FL 33132",33 Ne 4th St,Miami,FL,25.77846074,-80.19313158,33132,5
+team-geocoding,MSF,Miami Staging Facility,"Miami International Airport, 2100 NW 42nd Avenue, Miami, FL 33126","Miami International Airport, 2100 NW 42nd Avenue",Miami,FL,25.7952677,-80.2834383,33126,
 team-geocoding,BOPMIM,Fdc Miami,"33 Ne 4th Street, Miami, FL 33132",33 Ne 4th Street,Miami,FL,25.77846074,-80.19313158,33132,3
 team-geocoding,BOPMCR,McCreary US Penitentiary,"330 Federal Way, Pine Knot, KY 42635",330 Federal Way,Pine Knot,KY,36.68663433,-84.38791446,42635,3
 team-geocoding,BOPLEX,Lexinton Federal Medical Center,"3301 Leestown Road, Lexington, KY 40511",3301 Leestown Road,Lexington,KY,38.10463085,-84.56012963,40511,2
@@ -650,7 +650,7 @@ team-geocoding,OCIRCCA,Orange Count Intake Release Facility,"550 North Flower St
 hold,CHAHOLD,Charlotte Amalie Hold Room,"5500 Veterans Dr, St. Thomas, Vi 00802",5500 Veterans Dr,St. Thomas,VI,18.34051145,-64.92685482,802,2
 team-geocoding,MONROFL,Monroe County Jail,"5501 College Road, Key West, FL 33040",5501 College Road,Key West,FL,24.57657206,-81.75136686,33040,2
 team-geocoding,INTEGOK,Integris Health Baptist Medical,"5501 N. Portland, Oklahoma City, OK 73112",5501 N. Portland,Oklahoma City,OK,35.52676999,-97.58462698,73112,2
-team-geocoding,LPAPSAZ,LA Palma Correctional Center Apso,"5501 North La Palma Road, Eloy, AZ 85131",5501 North La Palma Road,Eloy,AZ,32.81490557,-111.529474,85131,2
+team-geocoding,LPAPSAZ,LA Palma Correctional Center Apso,"5501 North La Palma Road, Eloy, AZ 85131",5501 North La Palma Road,Eloy,AZ,32.81451817,-111.528823,85131,2
 team-geocoding,LPLCCAZ,LA Palma Correctional Center,"5501 North La Palma Road, Eloy, AZ 85131",5501 North La Palma Road,Eloy,AZ,32.81451817,-111.528823,85131,2
 new,HMCHOTX,Harlingen Medical Center,"5501 S Expressway 77/83, Harlingen, TX 78550",5501 S Expressway 77/83,Harlingen,TX,26.15745,-97.67529998,78550,
 team-geocoding,LAKCOFL,Lake County Jail,"551 W. Main St., Tavares, FL 32778",551 W. Main St.,Tavares,FL,28.80187717,-81.73296138,32778,
@@ -716,7 +716,7 @@ team-geocoding,EROFCB,Enforcement and Removal Operations El Paso Camp East Monta
 hold,RENHOLD,Reno Hold Room,"6999 Sierra Center Parkway, Reno, Nv 89511",6999 Sierra Center Parkway,Reno,NV,39.46210857,-119.7775334,89511,
 team-geocoding,VTCHTDN,Chittenden Regional Correctional Facility,"7 Farrell Street, South Burlington, VT 05403",7 Farrell Street,South Burlington,VT,44.44639778,-73.20538039,5403,
 team-geocoding,BOPPHL,Fdc Philadelphia,"700 Arch Street, Philadelphia, PA 19106",700 Arch Street,Philadelphia,PA,39.95254135,-75.1520479,19106,
-team-geocoding,MNROEMI,Monroe County Jail,"7000 East Dunbar Road, Monroe, MI 48161",7000 East Dunbar Road,Monroe,MI,41.89557061,-83.3932822,48161,
+team-geocoding,MNROEMI,Monroe County Jail,"100 East 2nd Street, Monroe, MI 48161",100 East 2nd Street,Monroe,MI,41.91375155,-83.39754935,48161,
 team-geocoding,MONROMI,Monroe County Detention-Dorm,"7000 East Dunbar Road, Monroe, MI 48161",7000 East Dunbar Road,Monroe,MI,41.89557061,-83.3932822,48161,
 team-geocoding,TGKJLFL,Turner Guilford Knight (Tgk) Jail,"7000 Nw 41st St., Miami, FL 33166",7000 Nw 41st St.,Miami,FL,25.81029782,-80.31141999,33166,
 team-geocoding,NYLIVIC,Livingston Correctional,"7005 Sonyea Rd, Sonyea, NY 14556",7005 Sonyea Rd,Sonyea,NY,42.6896103,-77.82396193,14556,
@@ -801,9 +801,9 @@ team-geocoding,STLUCFL,St Lucie County Jail,"900 N. Rock Rd, Fort Pierce, FL 349
 hold,MOAHOLD,Mobile Hold Room,"900 Western America Circle, Mobile, Al 36609",900 Western America Circle,Mobile,AL,30.67357769,-88.13118549,36609,
 team-geocoding,BROKSTX,Brooks County Detention Center,"901 County Road 201, Falfurrias, TX 78355",901 County Road 201,Falfurrias,TX,27.24768503,-98.12648551,78355,
 team-geocoding,PUEBLCO,Pueblo County Jail,"909 Court Street, Pueblo, CO 81003",909 Court Street,Pueblo,CO,38.27555705,-104.610633,81003,
-team-geocoding,LIMESTX,Limestone County Detention Center,"910 North Tyus Street, Groesbeck, TX 76642",910 North Tyus Street,Groesbeck,TX,31.52584114,-96.50657417,76642,
+team-geocoding,LIMESTX,Limestone County Detention Center,"910 North Tyus Street, Groesbeck, TX 76642",910 North Tyus Street,Groesbeck,TX,31.52426085,-96.51067428,76642,
 team-geocoding,TAYLOTX,Taylor County Adult Detention,"910 South 27th Street, Abilene, TX 79602",910 South 27th Street,Abilene,TX,32.41693799,-99.73460803,79602,
-team-geocoding,LIMCJTX,Limestone County Jail,"910 Tyus St, Groesbeck, TX 76642",910 Tyus St,Groesbeck,TX,31.52584114,-96.50657417,76642,
+team-geocoding,LIMCJTX,Limestone County Jail,"912 North Tyus Street, Groesbeck, TX 76642",912 North Tyus Street,Groesbeck,TX,31.52590990,-96.51265860,76642,
 hold,AMTHOLD,Amarillo Hold Room,"9100 S Georgia St, Amarillo, Tx 79118",9100 S Georgia St,Amarillo,TX,35.11763714,-101.8670628,79118,
 team-geocoding,RNDLLTX,Randall County Jail,"9100 South Georgia Street, Amarillo, TX 79118",9100 South Georgia Street,Amarillo,TX,35.11763714,-101.8670628,79118,
 team-geocoding,AKHIGHL,Hiland Mountain Correctional Center,"9101 Hesterberg Road, Eagle River, AK 99577",9101 Hesterberg Road,Eagle River,AK,61.30306602,-149.581249,99577,
@@ -855,3 +855,5 @@ new,DELAWPA,George W. Hill Correctional Facility,"500 Cheyney Road, Thornton, PA
 hold,SAVHOLD,Savannah Hold Room,"1050 Carl Griffin Dr, Savannah, GA 31405",1050 Carl Griffin Dr,Savannah,GA,32.06706317931771,-81.16854290804255,31405,
 hold,OAKHOLD,Oakdale Holding Room,"1010 E Whatley Rd, Oakdale, LA 71463",1010 E Whatley Rd,Oakdale,LA,30.831289629029506,-92.65036902511154,71463,
 hold,FDLHOLD,Ferndale Hold Room,"5200 Industrial Pl Ferndale, WA 98248",5200 Industrial Pl,Ferndale,WA,48.82982219180827,-122.55544009860967,98248,
+new,XXALXFM,Alexandria Family Staging Center,"1603 Frank Luke Blvd, Alexandria, LA 71303",1603 Frank Luke Blvd,Alexandria,LA,31.3249497,-92.5357202,71303,
+new,ANDERSC,Anderson County Detention Center,"1009 David Lee Coffee Place, Anderson, SC 29625",1009 David Lee Coffee Place,Anderson,SC,34.5335213,-82.6831055,29625,

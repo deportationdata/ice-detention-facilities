@@ -2,7 +2,6 @@ library(tidyverse)
 library(sf)
 library(tigris)
 library(tidylog)
-library(sfarrow)
 
 # must cite this per license
 # http://doi.org/10.3886/E240727V2
@@ -16,7 +15,7 @@ federal_court_districts <- st_read(
   st_transform(crs = 4326)
 
 federal_court_districts |>
-  sfarrow::st_write_parquet("data/federal-court-districts.parquet")
+  st_write("data/federal-court-districts.parquet", delete_dsn = TRUE)
 
 # run this to correct corrupt geometry
 # ogr2ogr -makevalid -nlt MULTIPOLYGON US_CourtOfAppealsCircuits-corrected.shp US_CourtOfAppealsCircuits.shp
@@ -27,4 +26,4 @@ federal_court_circuits <- st_read(
   st_transform(crs = 4326)
 
 federal_court_circuits |>
-  sfarrow::st_write_parquet("data/federal-court-circuits.parquet")
+  st_write("data/federal-court-circuits.parquet", delete_dsn = TRUE)
