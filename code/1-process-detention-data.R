@@ -2,6 +2,10 @@ library(tidyverse)
 library(readxl)
 library(tidylog)
 
+# The detentions files read from GitHub below are large (one is over 1 GB); R's
+# default 60-second download timeout is too short for them on a slow connection.
+options(timeout = max(600, getOption("timeout")))
+
 detentions_39357 <- arrow::read_parquet(
   # Oct 15 2025 release
   "https://github.com/deportationdata/ice/raw/350b3c5240f2c2d245b493b7b8434d26492a1894/data/detention-stints-latest.parquet"
