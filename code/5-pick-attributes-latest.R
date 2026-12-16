@@ -243,7 +243,18 @@ facility_attributes <-
       detention_facility_code
     )
   ) |>
-  select(-active_code)
+  select(-active_code) |>
+  # ICE's website calls the Monroe, MI dorm at 7000 E Dunbar (MONROMI) "Monroe
+  # County Jail", which name-matches to the main jail at 100 E 2nd St (MNROEMI)
+  mutate(
+    detention_facility_code = if_else(
+      detention_facility_code %in% "MNROEMI" &
+        source %in% "website" &
+        str_detect(coalesce(address, ""), regex("dunbar", ignore_case = TRUE)),
+      "MONROMI",
+      detention_facility_code
+    )
+  )
 
 arrow::write_parquet(
   facility_attributes,
@@ -324,6 +335,14 @@ facility_latest_values <-
     cells_with_errors,
     by = c("detention_facility_code", "date", "source", "variable")
   ) |>
+  # ICE's website titles the dorm "Monroe County Jail", which reads as the main
+  # jail (MNROEMI); not in cells_with_errors because website dates change
+  filter(
+    !(detention_facility_code == "MONROMI" &
+      source == "website" &
+      variable == "name" &
+      str_to_lower(value) == "monroe county jail")
+  ) |>
   mutate(
     source_hierarchy = case_when(
       source %in%
@@ -364,7 +383,9 @@ facility_latest_values <-
       source == "manual",
     source_hierarchy,
     variable == "name" & source == "website",
-    date
+    date,
+    # on a tied date, prefer the detentions data, whose names come with a code
+    source == "detentions"
   ) |>
   group_by(detention_facility_code, variable) |>
   summarize(

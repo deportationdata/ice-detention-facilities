@@ -1,5 +1,4 @@
 library(tidyverse)
-library(sfarrow)
 library(sf)
 library(tigris)
 
@@ -86,7 +85,8 @@ facility_list <-
       ),
     date >= as.Date("2025-01-01")
   ) |>
-  distinct(detention_facility_code)
+  distinct(detention_facility_code) |>
+  union(tibble(detention_facility_code = facility_list_exceptions))
 
 facility_latest_values <-
   arrow::read_parquet(
@@ -135,14 +135,14 @@ facilities_manual_latlon <-
 # bring in court data
 
 federal_circuit_courts_sf <-
-  sfarrow::st_read_parquet("data/federal-court-circuits.parquet")
+  sf::st_read("data/federal-court-circuits.parquet")
 
 federal_district_courts_sf <-
-  sfarrow::st_read_parquet("data/federal-court-districts.parquet")
+  sf::st_read("data/federal-court-districts.parquet")
 
-# bring in ICE field office — remote parquet (sfarrow-written)
+# bring in ICE field office — remote parquet
 ice_field_offices <-
-  sfarrow::st_read_parquet(
+  sf::st_read(
     "https://github.com/deportationdata/ice-offices/raw/refs/heads/main/data/ice-aor-shp.parquet"
   ) |>
   sf::st_transform(crs = 4326)
@@ -228,7 +228,6 @@ facility_final <-
           !detention_facility_code %in%
             c(
               "SNDHOLD",
-              "SNJHOLD",
               "VENHOLD",
               "ALMHOLD",
               "DENHOLD",
@@ -266,7 +265,6 @@ facility_final <-
               "SAJHOLD",
               "RCMHOLD",
               "CBPHOLD",
-              "ETWHOLD",
               "FSAHOLD",
               "LRAHOLD",
               "PHOHOLD",
@@ -300,7 +298,6 @@ facility_final <-
               "FMYHOLD",
               "MIAHOLD",
               "TAMHOLD",
-              "SAVHOLD",
               "AGAHOLD",
               "BOIHOLD",
               "CHIHOLD",
@@ -314,11 +311,9 @@ facility_final <-
               "BUFHOLD",
               "CHMHOLD",
               "CMDHOLD",
-              "TULHOLD",
               "KNXHOLD",
               "MCAHOLD",
               "MTGHOLD",
-              "SAGHOLD",
               "STDHOLD",
               "SLCHOLD",
               "FDLHOLD",

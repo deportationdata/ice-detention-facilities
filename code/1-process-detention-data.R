@@ -13,7 +13,7 @@ detentions_39357 <- arrow::read_parquet(
   mutate(date = as.Date("2025-10-15"))
 
 detentions_latest <- arrow::read_parquet(
-  "https://github.com/deportationdata/ice/raw/refs/heads/main/data/detention-stints-latest.feather"
+  "https://github.com/deportationdata/ice/raw/refs/heads/main/data/detention-stints-latest.parquet"
 ) |>
   mutate(date = as.Date("2026-03-10"))
 

@@ -7,8 +7,8 @@ manual_values <-
   manual_values |>
   # remove empty columns
   select(-where(~ all(is.na(.)))) |>
-  select(-name) |>
   mutate(
+    name = if_else(detention_facility_code %in% "XXALXFM", name, NA_character_),
     source = "ddp-manual",
     date = as.Date("2999-01-01"),
     zip = if_else(
