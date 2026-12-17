@@ -30,7 +30,6 @@ classification_overrides <-
     "BIINCCO"                , "Unknown"                 , "Private company"                    , "untyped; BI (GEO)"   ,
     "BOPCNV"                 , "Unknown"                 , "Bureau of Prisons"                  , "BOP field office"    ,
     "CVANXCA"                , "Dedicated facility"      , "Private company"                    , "typed CDF; GEO"      ,
-    "COLCASC"                , "Non-dedicated facility"  , "Private company"                    , "typed Hospital"      ,
     "OAK"                    , "Non-dedicated facility"  , "Bureau of Prisons"                  , "typed IGSA; BOP"     ,
     "JENADLA"                , "Dedicated facility"      , "State, county, or local government" , "typed IGSA; DIGSA"   ,
     "JKPCCLA"                , "Dedicated facility"      , "State, county, or local government" , "typed IGSA; DIGSA"   ,
@@ -326,7 +325,7 @@ facility_formatted <-
       # offices where families are briefly booked, not detention facilities
       detention_facility_code %in% c("BIINCCO", "BOPCNV") ~ "Mixed",
       detention_facility_code == "KCCDCTX" ~ "Adult",
-      detention_facility_code == "MSF" ~ "Adult",
+      detention_facility_code == "JENATLA" ~ "Adult",
       str_detect(type_latest, "JUV") |
         str_detect(name, "Juvenile") ~ "Juvenile",
       str_detect(type_latest, "FAM") ~ "Family",
