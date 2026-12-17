@@ -36,7 +36,7 @@ classification_overrides <-
     "NASTRNY"                , "Hold room"               , "ICE"                                , "untyped; ICE intake" ,
     "JENATLA"                , "Staging facility"        , "State, county, or local government" , "typed STAGING; IGSA" ,
     "GCPFCKS"                , "Staging facility"        , "State, county, or local government" , "typed STAGING; IGSA" ,
-    "LEXFCKY"                , "Staging facility"        , "USMS"                               , "typed STAGING; USMS" ,
+    "LEXFCKY"                , "Staging facility"        , "US Marshals Service"                , "typed STAGING; USMS" ,
     "EPSSFTX"                , "Staging facility"        , "Department of Defense"              , "typed STAGING; Army" ,
     "XXALXFM"                , "Staging facility"        , "State, county, or local government" , "untyped; IGSA"       ,
     "XXAPPLE"                , "Dedicated facility"      , "Private company"                    , "untyped; CoreCivic"  ,
@@ -134,6 +134,10 @@ facility_formatted <-
         regex("\\bmanhat\\b", ignore_case = TRUE),
         "Manhattan"
       ) |>
+      str_replace_all(
+        regex("\\blackawana\\b", ignore_case = TRUE),
+        "Lackawanna"
+      ) |>
       # space after a period between letters ("FED.CORR." -> "FED. CORR.")
       str_replace_all("(?<=[A-Za-z])\\.(?=[A-Za-z])", ". ") |>
       # strip periods from single-letter acronyms (U.S., C.F.), not St./Jr.
@@ -206,12 +210,25 @@ facility_formatted <-
           "SMC",
           "CBP",
           "MDC",
+          "NWIPC",
+          "NWRCC",
+          "USM",
+          "AROCC",
+          "MCF",
+          "MCC",
+          "TGK",
+          "JTF",
+          "ABG",
           state.abb
         )
       ) |>
       # punctuation spacing: hyphens, commas, parentheses
       str_replace_all(" -(?=\\S)", " - ") |>
       str_replace_all("(?<=\\S)- ", " - ") |>
+      str_replace_all(
+        "\\b(Prison|Jail|Detention|Auth|Authority|Hospital|Center|Facility|Institution|Penitentiary|Complex|Annex)-(?=\\S)",
+        "\\1 - "
+      ) |>
       str_replace_all(",([^ ])", ", \\1") |>
       str_replace_all("([^ ])\\(", "\\1 (") |>
       str_replace_all("\\)([^ ])", ") \\1") |>
@@ -303,7 +320,7 @@ facility_formatted <-
     contracting_party = coalesce(
       contracting_party_override,
       case_when(
-        str_detect(type_latest, "USMS") ~ "USMS",
+        str_detect(type_latest, "USMS") ~ "US Marshals Service",
         str_starts(detention_facility_code, "GTMO") |
           str_detect(type_latest, "DOD|MOC") ~ "Department of Defense",
         type_simplified == "CBP" ~ "CBP",
@@ -348,6 +365,18 @@ facility_formatted <-
   ) |>
   arrange(name) |>
   anti_join(excluded_facilities, by = "detention_facility_code")
+
+unreviewed_hyphens <-
+  facility_formatted |>
+  filter(str_detect(name, "(?<!\\bSub)(?<=\\S)-(?=\\S)")) |>
+  pull(name)
+
+if (length(unreviewed_hyphens) > 0) {
+  warning(
+    "Names with unspaced hyphens to review: ",
+    str_c(unreviewed_hyphens, collapse = "; ")
+  )
+}
 
 facility_formatted <-
   facility_formatted |>

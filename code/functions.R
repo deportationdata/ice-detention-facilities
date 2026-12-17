@@ -13,6 +13,7 @@ clean_text <- function(str) {
 }
 
 abbrev_expansions <- c(
+  "\\bcnty\\b" = "county",
   "\\bcnt\\b" = "center",
   "\\bctr\\b" = "center",
   "\\bcn\\b" = "center",
