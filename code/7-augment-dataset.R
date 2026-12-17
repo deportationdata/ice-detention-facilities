@@ -219,11 +219,13 @@ facility_final <-
   # doesn't hold up on review (see audit notes). Blank address/city/zip/lat/lon
   # so downstream spatial joins (county, CBSA, CSA, field office, courts) also
   # come back NA; keep state so the record still sits in the right jurisdiction.
+  # MSF and BIINCCO are blanked too: no ICE source gives their address.
   mutate(
     across(
       c(address_full, address, city, zip, latitude, longitude),
       ~ if_else(
-        str_ends(detention_facility_code, "HOLD") &
+        detention_facility_code %in% c("MSF", "BIINCCO") |
+          str_ends(detention_facility_code, "HOLD") &
           # don't blank out hand-verified hold facilities
           !detention_facility_code %in%
             c(
