@@ -26,9 +26,14 @@ classification_overrides <-
   tribble(
     ~detention_facility_code , ~type_simplified_override , ~contracting_party_override          , ~note                 ,
     "JFKTSNY"                , "CBP"                     , "CBP"                                , "typed In Transit"    ,
+    "UCBPMCA"                , "CBP"                     , "CBP"                                , "untyped; USBP"       ,
     "BIINCCO"                , "Unknown"                 , "Private company"                    , "untyped; BI (GEO)"   ,
+    "BOPCNV"                 , "Unknown"                 , "Bureau of Prisons"                  , "BOP field office"    ,
     "CVANXCA"                , "Dedicated facility"      , "Private company"                    , "typed CDF; GEO"      ,
     "COLCASC"                , "Non-dedicated facility"  , "Private company"                    , "typed Hospital"      ,
+    "OAK"                    , "Non-dedicated facility"  , "Bureau of Prisons"                  , "typed IGSA; BOP"     ,
+    "JENADLA"                , "Dedicated facility"      , "State, county, or local government" , "typed IGSA; DIGSA"   ,
+    "JKPCCLA"                , "Dedicated facility"      , "State, county, or local government" , "typed IGSA; DIGSA"   ,
     "NASTRNY"                , "Hold room"               , "ICE"                                , "untyped; ICE intake" ,
     "JENATLA"                , "Staging facility"        , "State, county, or local government" , "typed STAGING; IGSA" ,
     "GCPFCKS"                , "Staging facility"        , "State, county, or local government" , "typed STAGING; IGSA" ,
@@ -44,7 +49,6 @@ classification_overrides <-
 excluded_facilities <-
   tribble(
     ~detention_facility_code , ~note                 ,
-    "UCBPMCA"                , "administrative code" ,
     "BPC"                    , "closed"              ,
     "AFRC"                   , "closed"              ,
     "LIRSFCO"                , "ORR"                 ,
@@ -122,6 +126,11 @@ facility_formatted <-
       ) |>
       # typo: "Crt" -> "Ctr" ("Chavez Det Crt")
       str_replace_all("\\b[Cc][Rr][Tt]\\b", "Ctr") |>
+      # typo in ICE's records for BIINCCO
+      str_replace_all(
+        regex("\\bincororated\\b", ignore_case = TRUE),
+        "Incorporated"
+      ) |>
       str_replace_all(
         regex("\\bmanhat\\b", ignore_case = TRUE),
         "Manhattan"
@@ -314,7 +323,8 @@ facility_formatted <-
     ),
 
     detainee_population = case_when(
-      detention_facility_code == "BIINCCO" ~ "Mixed",
+      # offices where families are briefly booked, not detention facilities
+      detention_facility_code %in% c("BIINCCO", "BOPCNV") ~ "Mixed",
       detention_facility_code == "KCCDCTX" ~ "Adult",
       detention_facility_code == "MSF" ~ "Adult",
       str_detect(type_latest, "JUV") |
@@ -326,6 +336,7 @@ facility_formatted <-
     ),
 
     stay_time_rule = case_when(
+      type_simplified == "Unknown" ~ "Unknown",
       type_simplified == "Hold room" ~ "Under 12",
       type_simplified %in% c("CBP", "Staging facility") ~ "Under 72",
       type_simplified == "Dedicated facility" ~ "Over 72",
@@ -337,9 +348,7 @@ facility_formatted <-
     )
   ) |>
   arrange(name) |>
-  anti_join(excluded_facilities, by = "detention_facility_code") |>
-  # drop hospitals, keeping facilities whose type could not be classified
-  filter(is.na(type_simplified) | type_simplified != "Medical")
+  anti_join(excluded_facilities, by = "detention_facility_code")
 
 facility_formatted <-
   facility_formatted |>
@@ -381,6 +390,29 @@ facility_formatted <-
       detention_facility_code
     )
   )
+
+# hospitals are saved separately from the main dataset, without the source and
+# classification columns
+hospitals_formatted <-
+  facility_formatted |>
+  filter(type_simplified == "Medical") |>
+  select(
+    -source,
+    -type_simplified,
+    -detainee_population,
+    -contracting_party,
+    -stay_time_rule
+  )
+
+arrow::write_parquet(
+  hospitals_formatted,
+  "data/facilities-latest-hospitals.parquet"
+)
+
+# drop hospitals, keeping facilities whose type could not be classified
+facility_formatted <-
+  facility_formatted |>
+  filter(is.na(type_simplified) | type_simplified != "Medical")
 
 arrow::write_parquet(
   facility_formatted,
