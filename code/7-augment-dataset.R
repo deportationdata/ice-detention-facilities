@@ -1,5 +1,4 @@
 library(tidyverse)
-library(sfarrow)
 library(sf)
 library(tigris)
 
@@ -135,14 +134,14 @@ facilities_manual_latlon <-
 # bring in court data
 
 federal_circuit_courts_sf <-
-  sfarrow::st_read_parquet("data/federal-court-circuits.parquet")
+  sf::st_read("data/federal-court-circuits.parquet")
 
 federal_district_courts_sf <-
-  sfarrow::st_read_parquet("data/federal-court-districts.parquet")
+  sf::st_read("data/federal-court-districts.parquet")
 
-# bring in ICE field office — remote parquet (sfarrow-written)
+# bring in ICE field office — remote parquet
 ice_field_offices <-
-  sfarrow::st_read_parquet(
+  sf::st_read(
     "https://github.com/deportationdata/ice-offices/raw/refs/heads/main/data/ice-aor-shp.parquet"
   ) |>
   sf::st_transform(crs = 4326)

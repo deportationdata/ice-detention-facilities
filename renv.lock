@@ -4403,35 +4403,6 @@
       "Maintainer": "Edzer Pebesma <edzer.pebesma@uni-muenster.de>",
       "Repository": "CRAN"
     },
-    "sfarrow": {
-      "Package": "sfarrow",
-      "Version": "0.4.1",
-      "Source": "Repository",
-      "Title": "Read/Write Simple Feature Objects ('sf') with 'Apache' 'Arrow'",
-      "Date": "2021-10-25",
-      "Authors@R": "person(given = \"Chris\", family = \"Jochem\", role = c(\"aut\", \"cre\"), email = \"w.c.jochem@soton.ac.uk\", comment = c(ORCID = \"0000-0003-2192-5988\"))",
-      "Description": "Support for reading/writing simple feature ('sf') spatial objects from/to 'Parquet' files. 'Parquet' files are an open-source, column-oriented data storage format from Apache (<https://parquet.apache.org/>), now popular across programming languages. This implementation converts simple feature list geometries into well-known binary format for use by 'arrow', and coordinate reference system information is maintained in a standard metadata format.",
-      "License": "MIT + file LICENSE",
-      "URL": "https://github.com/wcjochem/sfarrow, https://wcjochem.github.io/sfarrow/",
-      "BugReports": "https://github.com/wcjochem/sfarrow/issues",
-      "Encoding": "UTF-8",
-      "RoxygenNote": "7.1.1",
-      "Imports": [
-        "sf",
-        "arrow",
-        "jsonlite",
-        "dplyr"
-      ],
-      "Suggests": [
-        "knitr",
-        "rmarkdown"
-      ],
-      "VignetteBuilder": "knitr",
-      "NeedsCompilation": "no",
-      "Author": "Chris Jochem [aut, cre] (<https://orcid.org/0000-0003-2192-5988>)",
-      "Maintainer": "Chris Jochem <w.c.jochem@soton.ac.uk>",
-      "Repository": "RSPM"
-    },
     "snakecase": {
       "Package": "snakecase",
       "Version": "0.11.1",

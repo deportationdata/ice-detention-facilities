@@ -1,6 +1,5 @@
 library(tidyverse)
 library(sf)
-library(sfarrow)
 
 source("code/functions.R")
 
@@ -324,9 +323,10 @@ facility_formatted_sf <-
     remove = FALSE
   )
 
-sfarrow::st_write_parquet(
+sf::st_write(
   facility_formatted_sf,
-  "data/facilities-latest-sf.parquet"
+  "data/facilities-latest-sf.parquet",
+  delete_dsn = TRUE
 )
 
 temp_dir <- tempdir()
@@ -340,7 +340,9 @@ st_write(
         make.unique()
     ),
   temp_shp_path,
-  append = FALSE
+  append = FALSE,
+  # the default encoding has no curly apostrophe and writes "?" instead
+  layer_options = "ENCODING=UTF-8"
 )
 
 # create a zip file with all necessary shapefile components
@@ -353,7 +355,8 @@ zip(
     file.path(temp_dir, "facilities-latest.shp"),
     file.path(temp_dir, "facilities-latest.dbf"),
     file.path(temp_dir, "facilities-latest.prj"),
-    file.path(temp_dir, "facilities-latest.shx")
+    file.path(temp_dir, "facilities-latest.shx"),
+    file.path(temp_dir, "facilities-latest.cpg")
   ),
   flags = "-j"
 )
