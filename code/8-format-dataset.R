@@ -440,7 +440,7 @@ arrow::write_parquet(
   "data/facilities-latest-hospitals.parquet"
 )
 
-# drop hospitals, keeping facilities whose type could not be classified
+# drop hospitals
 facility_formatted <-
   facility_formatted |>
   filter(is.na(type_simplified) | type_simplified != "Medical")
