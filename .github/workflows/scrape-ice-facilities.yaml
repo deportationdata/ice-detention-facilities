@@ -22,6 +22,7 @@ jobs:
       RENV_PATHS_CACHE: ~/renv-cache
       RENV_CONFIG_PPM_ENABLED: FALSE
       RENV_CONFIG_REPOS_OVERRIDE: https://packagemanager.posit.co/cran/__linux__/manylinux_2_28/latest
+      CURL_CA_BUNDLE: /etc/ssl/certs/ca-certificates.crt
 
     steps:
       # Mint a DDO_BOT app token first. Using this token for the push and
@@ -104,7 +105,7 @@ jobs:
       - name: Restore renv library
         run: |
           Rscript -e "
-            renv::hydrate(sources = '~/R/aarch64-unknown-linux-gnu-library/4.5')
+            renv::hydrate(sources = '~/R/aarch64-unknown-linux-gnu-library/4.6')
           "
 
       - name: Run scraper
