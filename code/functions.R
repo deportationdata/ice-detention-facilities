@@ -13,6 +13,7 @@ clean_text <- function(str) {
 }
 
 abbrev_expansions <- c(
+  "\\bcnty\\b" = "county",
   "\\bcnt\\b" = "center",
   "\\bctr\\b" = "center",
   "\\bcn\\b" = "center",
@@ -39,6 +40,8 @@ abbrev_expansions <- c(
   "\\bfdc\\b" = "federal detention center",
   "\\bhsi\\b" = "homeland security investigations",
   "\\bhc\\b" = "healthcare",
+  "\\bh m\\b" = "health memorial",
+  "\\bthop\\b" = "the hospitals of providence",
   "\\binst\\b" = "institution",
   "\\bcomm\\b" = "community",
   "\\bmeth\\b" = "methodist",
@@ -244,3 +247,16 @@ generic_facility_words <- c(
   "SYSTEM",
   "CLINIC"
 )
+
+# facilities in use since 2025 that are missing from ICE's data, with the source
+# we relied on instead
+facility_list_exception_sources <-
+  tibble::tribble(
+    ~detention_facility_code , ~source ,
+    "IEPHOLD"                , "Flores report: https://www.courtlistener.com/docket/4145012/1648/6/jenny-l-flores-v-edwin-meese/",
+    "ELPHOLD"                , "Flores report: https://www.courtlistener.com/docket/4145012/1648/6/jenny-l-flores-v-edwin-meese/",
+    "XXALXFM"                , "Public reporting: https://www.latintimes.com/ice-louisiana-migrant-family-facility-alexandria-602856"
+  )
+
+facility_list_exceptions <-
+  facility_list_exception_sources$detention_facility_code

@@ -154,7 +154,16 @@ facility_attributes_unmatched_manual <-
     "JTF CAMP SIX"                                                              , "FL"          , "GTMODCU"                ,
     "MIGRANT OPS CENTER MAIN A"                                                 , "FL"          , "GTMODCU"                ,
     "WICHITA COUNTY JAIL"                                                       , "TX"          , "WICHTTX"                ,
-    "DOD DETENTION FACILITY AT FORT BLISS"                                      , "TX"          , "EROFCB"
+    "DOD DETENTION FACILITY AT FORT BLISS"                                      , "TX"          , "EROFCB"                 ,
+    "BAKER CORRECTIONAL INSTITUTION"                                            , "FL"          , "FLBAKCI"                ,
+    "CALIFORNIA CITY IMMIGRATION PROCESSING CENTER"                             , "CA"          , "CACTYCA"                ,
+    "CAMBRIA COUNTY PRISON"                                                     , "PA"          , "CAMBRPA"                ,
+    "DAVIESS COUNTY DETENTION"                                                  , "KY"          , "DVCSDKY"                ,
+    "DILLEY PROCESSING SINGLE ADULT FEMALE"                                     , "TX"          , "DILLSAF"                ,
+    "FLORIDA SOFT-SIDED FACILITY"                                               , "FL"          , "FLDSSFS"                ,
+    "SOUTHERN REGIONAL"                                                         , "WV"          , "WVSOUTH"                ,
+    "WASHINGTON COUNTY JAIL (PURGATORY CORRECTIONAL FACILITY)"                  , "UT"          , "WASHCUT"                ,
+    "WESTERN REGIONAL JAIL AND CORRECTIONAL FACILITY"                           , "WV"          , "WVWESTR"
   )
 
 facility_attributes_unmatched_manual <-
@@ -234,7 +243,18 @@ facility_attributes <-
       detention_facility_code
     )
   ) |>
-  select(-active_code)
+  select(-active_code) |>
+  # ICE's website calls the Monroe, MI dorm at 7000 E Dunbar (MONROMI) "Monroe
+  # County Jail", which name-matches to the main jail at 100 E 2nd St (MNROEMI)
+  mutate(
+    detention_facility_code = if_else(
+      detention_facility_code %in% "MNROEMI" &
+        source %in% "website" &
+        str_detect(coalesce(address, ""), regex("dunbar", ignore_case = TRUE)),
+      "MONROMI",
+      detention_facility_code
+    )
+  )
 
 arrow::write_parquet(
   facility_attributes,
@@ -315,6 +335,14 @@ facility_latest_values <-
     cells_with_errors,
     by = c("detention_facility_code", "date", "source", "variable")
   ) |>
+  # ICE's website titles the dorm "Monroe County Jail", which reads as the main
+  # jail (MNROEMI); not in cells_with_errors because website dates change
+  filter(
+    !(detention_facility_code == "MONROMI" &
+      source == "website" &
+      variable == "name" &
+      str_to_lower(value) == "monroe county jail")
+  ) |>
   mutate(
     source_hierarchy = case_when(
       source %in%
@@ -341,6 +369,11 @@ facility_latest_values <-
     variable == "address_full" |
       !source %in% c("vera", "marshall", 'noccc_hold_rooms')
   ) |>
+  # facility type is ICE's own designation, so take it only from ICE sources;
+  # others (e.g. HIFLD's COUNTY / STATE / FEDERAL) use a different vocabulary
+  filter(
+    !variable %in% c("type", "type_detailed") | source %in% ice_sources
+  ) |>
   arrange(
     detention_facility_code,
     variable,
@@ -350,7 +383,9 @@ facility_latest_values <-
       source == "manual",
     source_hierarchy,
     variable == "name" & source == "website",
-    date
+    date,
+    # on a tied date, prefer the detentions data, whose names come with a code
+    source == "detentions"
   ) |>
   group_by(detention_facility_code, variable) |>
   summarize(
