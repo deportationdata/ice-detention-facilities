@@ -219,9 +219,11 @@ facility_formatted <-
           "TGK",
           "JTF",
           "ABG",
+          "GEO",
           state.abb
         )
       ) |>
+      str_replace_all("\\bCorecivic\\b", "CoreCivic") |>
       # punctuation spacing: hyphens, commas, parentheses
       str_replace_all(" -(?=\\S)", " - ") |>
       str_replace_all("(?<=\\S)- ", " - ") |>
