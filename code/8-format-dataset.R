@@ -20,8 +20,9 @@ make_abbr_caps <- function(x, abbr) {
   )
 }
 
-# manual classifications where ICE's type fields are missing, stale, or
-# misleading; these win over the pattern rules below
+# manual classifications where ICE's type fields are missing, stale, or misleading;
+# refer to dataset codebook for additional discussion and sources:
+# https://deportationdata.org/docs/ice/codebook-facilities.html
 classification_overrides <-
   tribble(
     ~detention_facility_code , ~type_simplified_override , ~contracting_party_override          , ~note                 ,
