@@ -149,7 +149,7 @@ facility_attributes <-
     "website" = facility_addresses_from_ice_website |>
       select(any_of(all_fields), date),
     "detention_management" = facilities_detention_management |>
-      select(any_of(all_fields), date),
+      select(any_of(all_fields), average_daily_population, date),
     "41855" = detentions_41855 |>
       select(any_of(all_fields), date),
     "22955" = detentions_22955 |>

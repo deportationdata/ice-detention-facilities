@@ -48,21 +48,23 @@ classification_overrides <-
 # codes in ICE's booking data that are not detention facilities
 excluded_facilities <-
   tribble(
-    ~detention_facility_code , ~note                 ,
-    "BPC"                    , "closed"              ,
-    "AFRC"                   , "closed"              ,
-    "LIRSFCO"                , "ORR"                 ,
-    "BARRECA"                , "booking error"       ,
-    "NATJVWY"                , "booking error"       ,
+    ~detention_facility_code , ~note           ,
+    "BPC"                    , "closed"        ,
+    "AFRC"                   , "closed"        ,
+    "LIRSFCO"                , "ORR"           ,
+    "BARRECA"                , "booking error" ,
+    "NATJVWY"                , "booking error" ,
     "EPCJUVI"                , "booking error"
   )
 
-# a few stray bookings are expected at the booking errors; more than that means
-# the facility may really be in use and should be reviewed
+# a few stray bookings are expected at the booking errors
+# check if there are more than a few
 max_stays_booking_error <- 10
 
+recent_stays <- arrow::read_parquet("data/facilities-recent-stays.parquet")
+
 booking_errors_in_use <-
-  arrow::read_parquet("data/facilities-recent-stays.parquet") |>
+  recent_stays |>
   inner_join(
     excluded_facilities |> filter(note == "booking error"),
     by = "detention_facility_code"
@@ -87,14 +89,17 @@ if (nrow(booking_errors_in_use) > 0) {
 
 # where we learned of each facility: ICE's detention records wherever it has a
 # 2025+ row in them; otherwise the source in functions.R or ICE's website
-recent_ice_sources <-
+recent_ice_attributes <-
   arrow::read_parquet(
     "data/facilities-attributes-cleaned-with-codes.parquet"
   ) |>
   filter(
     source %in% c("detentions", "detention_management", "website"),
     date >= as.Date("2025-01-01")
-  ) |>
+  )
+
+recent_ice_sources <-
+  recent_ice_attributes |>
   distinct(detention_facility_code, source)
 
 facilities_in_records <-
@@ -111,11 +116,50 @@ non_record_sources <-
   anti_join(facilities_in_records, by = "detention_facility_code") |>
   distinct(detention_facility_code, .keep_all = TRUE)
 
+# ICE's detention statistics list some facilities with a blank or zero
+# population. drop those with no other 2025+ source
+detention_management_no_population <-
+  recent_ice_attributes |>
+  filter(source == "detention_management") |>
+  summarize(
+    no_population = all(
+      is.na(average_daily_population) | average_daily_population == 0
+    ),
+    .by = detention_facility_code
+  ) |>
+  filter(no_population)
+
+unused_detention_management_only <-
+  recent_ice_sources |>
+  filter(
+    all(source == "detention_management"),
+    .by = detention_facility_code
+  ) |>
+  distinct(detention_facility_code) |>
+  semi_join(
+    detention_management_no_population,
+    by = "detention_facility_code"
+  ) |>
+  # safeguards: never drop a facility with stays since Jan 1 2025 or one we
+  # added by hand in functions.R
+  anti_join(recent_stays, by = "detention_facility_code") |>
+  filter(!detention_facility_code %in% facility_list_exceptions)
+
+if (nrow(unused_detention_management_only) > 0) {
+  message(
+    "Dropped, listed in ICE's detention statistics with no population and ",
+    "no other 2025+ source: ",
+    str_c(
+      sort(unused_detention_management_only$detention_facility_code),
+      collapse = ", "
+    )
+  )
+}
+
 facility_formatted <-
   facility_augmented |>
   left_join(non_record_sources, by = "detention_facility_code") |>
   mutate(source = coalesce(source, "ICE detention records")) |>
-  # TODO: need to remove things from dtm that have 0 people detained
   left_join(classification_overrides, by = "detention_facility_code") |>
   mutate(
     name = name |>
@@ -367,7 +411,8 @@ facility_formatted <-
     )
   ) |>
   arrange(name) |>
-  anti_join(excluded_facilities, by = "detention_facility_code")
+  anti_join(excluded_facilities, by = "detention_facility_code") |>
+  anti_join(unused_detention_management_only, by = "detention_facility_code")
 
 unreviewed_hyphens <-
   facility_formatted |>

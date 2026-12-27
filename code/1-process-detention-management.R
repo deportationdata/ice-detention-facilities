@@ -131,6 +131,29 @@ facilities_df <-
     .by = c(name, city)
   )
 
+# average daily population, summed over ICE's four sex by criminality
+# columns; NA where a release lists a facility with all four cells blank
+population_columns <- c(
+  "male_crim",
+  "male_non_crim",
+  "female_crim",
+  "female_non_crim"
+)
+
+facilities_df <-
+  facilities_df |>
+  mutate(
+    across(all_of(population_columns), as.numeric),
+    average_daily_population = if_else(
+      if_all(all_of(population_columns), is.na),
+      NA,
+      coalesce(male_crim, 0) +
+        coalesce(male_non_crim, 0) +
+        coalesce(female_crim, 0) +
+        coalesce(female_non_crim, 0)
+    )
+  )
+
 facilities_df <-
   facilities_df |>
   slice_max(
