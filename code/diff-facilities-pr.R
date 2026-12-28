@@ -4,7 +4,8 @@
 # location changes show up as latitude/longitude/address differences anyway.
 #
 # Usage: Rscript code/diff-facilities-pr.R <main.parquet> <pr.parquet>
-#   stdout: markdown comment body
+#   stdout: markdown comment body, every row included. The diff-pr-facilities
+#   workflow splits it across several comments if it exceeds GitHub's size limit.
 
 suppressMessages({
   library(arrow)
@@ -17,7 +18,6 @@ args <- commandArgs(trailingOnly = TRUE)
 main_path <- args[1]
 pr_path <- args[2]
 MARKER <- "<!-- pr-diff-bot -->"
-MAX_ROWS <- 100 # cap each table; comment-size guard
 
 cat(MARKER, "\n", sep = "")
 cat("## `facilities-latest-sf.parquet` diff vs `main`\n\n")
@@ -89,11 +89,11 @@ md_escape <- function(x) {
   str_replace_all(x, "\\n", " ")
 }
 
-md_table <- function(df, cols, max_rows = MAX_ROWS) {
+md_table <- function(df, cols) {
   if (nrow(df) == 0) {
     return("_(none)_\n")
   }
-  df_show <- df |> slice_head(n = max_rows) |> select(all_of(cols))
+  df_show <- df |> select(all_of(cols))
   hdr <- paste0("| ", paste(cols, collapse = " | "), " |")
   sep <- paste0("| ", paste(rep("---", length(cols)), collapse = " | "), " |")
   rows <- vapply(
@@ -107,18 +107,7 @@ md_table <- function(df, cols, max_rows = MAX_ROWS) {
     },
     character(1)
   )
-  out <- paste(c(hdr, sep, rows), collapse = "\n")
-  if (nrow(df) > max_rows) {
-    out <- paste0(
-      out,
-      "\n\n_Showing first ",
-      max_rows,
-      " of ",
-      nrow(df),
-      " rows._"
-    )
-  }
-  paste0(out, "\n")
+  paste0(paste(c(hdr, sep, rows), collapse = "\n"), "\n")
 }
 
 added_cols <- setdiff(names(pr_df), names(main_df))

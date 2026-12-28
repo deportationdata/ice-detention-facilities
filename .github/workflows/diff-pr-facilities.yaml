@@ -88,13 +88,42 @@ jobs:
             _main/data/facilities-latest-sf.parquet \
             data/facilities-latest-sf.parquet \
             > /tmp/pr-diff-comment.md
-          # GitHub caps comment bodies at ~65k chars; truncate defensively.
-          head -c 60000 /tmp/pr-diff-comment.md > /tmp/pr-diff-comment.trimmed.md
-          if [ $(wc -c < /tmp/pr-diff-comment.md) -gt 60000 ]; then
-            printf "\n\n_…truncated at 60k chars._\n" >> /tmp/pr-diff-comment.trimmed.md
-          fi
 
-      - name: Post or update comment on PR
+      - name: Split diff into comment-sized parts
+        # GitHub caps comment bodies at ~65k chars. Split on line boundaries so
+        # no rows are lost, repeating the section heading and table header at
+        # the top of each continuation. Every part carries the marker so the
+        # next step can find it on later runs.
+        run: |
+          rm -rf /tmp/pr-diff-parts && mkdir -p /tmp/pr-diff-parts
+          LC_ALL=C awk -v max=60000 -v dir=/tmp/pr-diff-parts '
+            function emit(s) { print s > file; size += length(s) + 1 }
+            function start_part() {
+              if (file != "") close(file)
+              part++; size = 0
+              file = sprintf("%s/%04d.md", dir, part)
+            }
+            BEGIN { start_part() }
+            {
+              if ($0 ~ /^### /) section = $0
+              if ($0 ~ /^\|/) row++; else row = 0
+              if (row == 1) header = $0
+              if (row == 2) rule = $0
+              if (size > 0 && size + length($0) + 1 > max) {
+                start_part()
+                emit("<!-- pr-diff-bot -->")
+                emit("_Diff continued (part " part")_")
+                emit("")
+                if (section != "" && $0 != section) { emit(section " (continued)"); emit("") }
+                if (row >= 2) emit(header)
+                if (row >= 3) emit(rule)
+              }
+              emit($0)
+            }
+          ' /tmp/pr-diff-comment.md
+          ls -l /tmp/pr-diff-parts
+
+      - name: Post or update comments on PR
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           PR_NUMBER: ${{ steps.pr.outputs.number }}
@@ -105,28 +134,31 @@ jobs:
           # or leading whitespace can't hide the marker.
           ids=$(gh api --paginate "repos/${REPO}/issues/${PR_NUMBER}/comments" \
             --jq '.[] | select(.body != null and (.body | contains("<!-- pr-diff-bot -->"))) | .id')
-          primary=$(echo "$ids" | head -n 1)
-          echo "pr-diff-bot comments found: $(echo "$ids" | grep -c .) ; primary: '${primary:-none}'"
+          existing=($ids) # numeric ids, one per line
+          parts=(/tmp/pr-diff-parts/*.md)
+          echo "pr-diff-bot comments found: ${#existing[@]} ; parts to post: ${#parts[@]}"
 
-          # Clean up duplicate diff-bot comments left over from earlier broken
-          # runs — keep the primary, delete the rest.
-          echo "$ids" | tail -n +2 | while read -r id; do
-            [ -n "$id" ] || continue
-            echo "Deleting duplicate pr-diff-bot comment ${id}"
-            gh api -X DELETE "repos/${REPO}/issues/comments/${id}" >/dev/null || true
+          # Reuse existing comments in order, creating more as needed.
+          for i in "${!parts[@]}"; do
+            # Build the JSON body explicitly. `gh api -F body=@file` URL-encodes
+            # content, which was producing comments whose bodies didn't match the
+            # marker on the next run.
+            jq -Rs '{body: .}' < "${parts[$i]}" > /tmp/pr-comment-body.json
+            id="${existing[$i]:-}"
+            if [ -n "$id" ]; then
+              echo "Patching comment ${id}"
+              gh api -X PATCH "repos/${REPO}/issues/comments/${id}" \
+                --input /tmp/pr-comment-body.json > /dev/null
+            else
+              echo "Creating new comment"
+              gh api -X POST "repos/${REPO}/issues/${PR_NUMBER}/comments" \
+                --input /tmp/pr-comment-body.json > /dev/null
+            fi
+            sleep 1 # stay under GitHub's secondary rate limit
           done
 
-          # Build the JSON body explicitly. `gh api -F body=@file` URL-encodes
-          # content, which was producing comments whose bodies didn't match the
-          # marker on the next run.
-          jq -Rs '{body: .}' < /tmp/pr-diff-comment.trimmed.md > /tmp/pr-comment-body.json
-
-          if [ -n "$primary" ]; then
-            echo "Patching primary comment ${primary}"
-            gh api -X PATCH "repos/${REPO}/issues/comments/${primary}" \
-              --input /tmp/pr-comment-body.json > /dev/null
-          else
-            echo "Creating new comment"
-            gh api -X POST "repos/${REPO}/issues/${PR_NUMBER}/comments" \
-              --input /tmp/pr-comment-body.json > /dev/null
-          fi
+          # Delete leftovers from a previous, longer diff (or duplicates).
+          for id in "${existing[@]:${#parts[@]}}"; do
+            echo "Deleting surplus pr-diff-bot comment ${id}"
+            gh api -X DELETE "repos/${REPO}/issues/comments/${id}" >/dev/null || true
+          done
