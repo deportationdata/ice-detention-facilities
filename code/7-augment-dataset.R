@@ -214,140 +214,161 @@ facility_final <-
     longitude = coalesce(longitude_manual, longitude)
   ) |>
   select(-latitude_manual, -longitude_manual) |>
-  select(-aor) |>
-  # Hold rooms whose currently-picked address comes from NOCCC research that
-  # doesn't hold up on review (see audit notes). Blank address/city/zip/lat/lon
-  # so downstream spatial joins (county, CBSA, CSA, field office, courts) also
-  # come back NA; keep state so the record still sits in the right jurisdiction.
-  # MSF and BIINCCO are blanked too: no ICE source gives their address.
+  # Three hold rooms have no coordinates in any source, but their county, field
+  # office and courts are certain. These points only place them for the spatial
+  # joins; they are blanked with the other unverified addresses below.
   mutate(
-    across(
-      c(address_full, address, city, zip, latitude, longitude),
-      ~ if_else(
-        detention_facility_code %in%
-          c("MSF", "BIINCCO") |
-          str_ends(detention_facility_code, "HOLD") &
-            # don't blank out hand-verified hold facilities
-            !detention_facility_code %in%
-              c(
-                "SNDHOLD",
-                "VENHOLD",
-                "ALMHOLD",
-                "DENHOLD",
-                "DURHOLD",
-                "GSCHOLD",
-                "ORLHOLD",
-                "ATLHOLD",
-                "BOSHOLD",
-                "BALHOLD",
-                "SPMHOLD",
-                "EUGHOLD",
-                "POOHOLD",
-                "YRKHOLD",
-                "PROHOLD",
-                "OGUHOLD",
-                "STAHOLD",
-                "OKCHOLD",
-                "LOSHOLD",
-                "BSAHOLD",
-                "RMKHOLD",
-                "PRLHOLD",
-                "SEAHOLD",
-                "HOUHOLD",
-                "JAXHOLD",
-                "WASHOLD",
-                "OMAHOLD",
-                "NORHOLD",
-                "IMPHOLD",
-                "NYCHOLD",
-                "YAKHOLD",
-                "MEDHOLD",
-                "HHWHOLD",
-                "ANCHOLD",
-                "IWAHOLD",
-                "SAJHOLD",
-                "RCMHOLD",
-                "CBPHOLD",
-                "FSAHOLD",
-                "LRAHOLD",
-                "PHOHOLD",
-                "FREHOLD",
-                "REDHOLD",
-                "SAAHOLD",
-                "SACHOLD",
-                "SFRHOLD",
-                "SMAHOLD",
-                "KROHOLD",
-                "CRIHOLD",
-                "WICHOLD",
-                "NOLHOLD",
-                "SALHOLD",
-                "POMHOLD",
-                "STLHOLD",
-                "HELHOLD",
-                "ALBHOLD",
-                "CIPHOLD",
-                "PITHOLD",
-                "WPOHOLD",
-                "COAHOLD",
-                "MEMHOLD",
-                "NSVHOLD",
-                "DALHOLD",
-                "SNAHOLD",
-                "YUMHOLD",
-                "SBDHOLD",
-                "PUEHOLD",
-                "DVDHOLD",
-                "FMYHOLD",
-                "MIAHOLD",
-                "TAMHOLD",
-                "AGAHOLD",
-                "BOIHOLD",
-                "CHIHOLD",
-                "OAKHOLD",
-                "BILHOLD",
-                "CLTHOLD",
-                "RDUHOLD",
-                "GRIHOLD",
-                "MLJHOLD",
-                "LASHOLD",
-                "BUFHOLD",
-                "CHMHOLD",
-                "CMDHOLD",
-                "KNXHOLD",
-                "MCAHOLD",
-                "MTGHOLD",
-                "STDHOLD",
-                "SLCHOLD",
-                "FDLHOLD",
-                "RICHOLD",
-                "SPOHOLD",
-                "WNTHOLD",
-                "MILHOLD",
-
-                # dec 2026 verification
-                "HARHOLD", # 450 Main Street, Hartford, CT 06103 - ICE kiosk list; https://storage.courtlistener.com/recap/gov.uscourts.ctd.170101/gov.uscourts.ctd.170101.30.0.pdf
-                "TUCHOLD", # 6431 South Country Club Road, Tucson, AZ 85706 - ICE field office list; https://tucson.com/news/local/border/article_d5339053-fab9-4c10-b2cd-6a8e485477ff.html
-                "BKLHOLD", # 800 Truxtun Avenue, Bakersfield, CA 93301 - ICE field office list; https://www.ice.gov/doclib/foia/prea_audit/bakersfieldHoldRoom_Feb7-8_2023.pdf;  no other ICE offices in city
-                "CINHOLD", # 9875 Redhill Drive, Blue Ash, OH 45242 - ICE kiosk list; https://habeasdockets.org/dockets/docket/5200/document/50948/; https://habeasdockets.org/dockets/docket/3314/document/33399/; https://www.patreon.com/elisehendrick/posts/who-profits-1-la-28157579
-                "CNGHOLD", # 2150 Stein Drive, Chattanooga, TN 37421 - ICE kiosk list; https://habeasdockets.org/dockets/docket/46770/document/406367/; https://habeasdockets.org/media/documents/74956190/001_16706688437-0555689b2202.pdf
-                "DSMHOLD", # 210 walnut st, des moines, ia - ICE kiosk list; https://www.iowapublicradio.org/political-news/2025-12-05/ice-detention-of-afghan-man-heightens-fears-in-iowas-immigrant-community
-                "HLGHOLD", # 1717 Zoy Street, Harlingen, TX 78552 - https://www.ice.gov/doclib/foia/prea_audit/harlingenResOfficeHoldRoom_May24-25_2022.pdf
-                "IEPHOLD", # 11541 Montana Avenue, El Paso, Texas 79936 - https://www.ice.gov/doclib/foia/prea_audit/iceElPasoHold%20Room_Apr11-12_2023.pdf
-                "IFIHOLD", # 2075 North Boulevard, Idaho Falls, ID 83402 - Lease notice 3ID0134, award LID07467 and LID00436; https://storage.courtlistener.com/recap/gov.uscourts.wawd.369616/gov.uscourts.wawd.369616.12.0.pdf
-                "JAKHOLD", # 202 Metroplex Boulevard, Pearl, MS 39208 - ICE kiosk list; https://mississippitoday.org/2025/09/15/immigrant-detained-despite-work-permit-no-criminal-history/;
-                "LOUHOLD", # 654 South 7th Street, Louisville, KY 40203 - https://storage.courtlistener.com/recap/gov.uscourts.kywd.140755/gov.uscourts.kywd.140755.23.9.pdf
-                "LVGHOLD", # 501 S. Las Vegas Blvd, Las Vegas, NV 89101 - https://habeasdockets.org/dockets/docket/25256/document/212798/; https://habeasdockets.org/dockets/docket/3027/document/52268/
-                "BHMHOLD", # 107 Frankfurt Circle, Birmingham, AL 35211 - https://habeasdockets.org/media/documents/73381547/001_01907228718-42dd53fafde2.pdf
-                "PHIHOLD", # 114 North 8th Street, Philadelphia, PA 19107 - https://habeasdockets.org/dockets/docket/5788/document/54151/ and atty communication
-
-                "ABQHOLD", # 5441 Watson Drive SE, Albuquerque, NM 87106 - lease LNM16726 (notice 8NM2119 names ICE, requires sallyport); https://www.ice.gov/doclib/foia/prea_audit/2021-AlbuquerqueHoldRoom-Nov.pdf
-                "CLMHOLD" # 675 Brooksedge Blvd, Westerville, OH 43081 - lease LOH19330 (same number as notice, requires bus sally port); https://habeasdockets.org/dockets/docket/7239/document/78422/; https://habeasdockets.org/dockets/docket/38203/document/328874/
-              ),
-        NA,
-        .x
-      )
+    latitude = case_when(
+      !is.na(latitude) ~ latitude,
+      detention_facility_code == "CHSHOLD" ~ 38.35146, # ERO office, 405 Capitol St, Charleston, WV - ICE office list (FOIA 2018-ICFO-56530)
+      detention_facility_code == "SAIHOLD" ~ 15.15622, # Saipan; one municipality, field office and district
+      detention_facility_code == "SJUHOLD" ~ 18.43753 # Luis Munoz Marin airport, Carolina, PR
+    ),
+    longitude = case_when(
+      !is.na(longitude) ~ longitude,
+      detention_facility_code == "CHSHOLD" ~ -81.63209,
+      detention_facility_code == "SAIHOLD" ~ 145.70368,
+      detention_facility_code == "SJUHOLD" ~ -66.00470
+    ),
+    city = case_when(
+      detention_facility_code == "CHSHOLD" ~ "Charleston",
+      detention_facility_code == "SJUHOLD" ~ "Carolina", # sources say San Juan; the airport is in Carolina
+      TRUE ~ city
     )
+  ) |>
+  select(-aor) |>
+  # Hold rooms whose currently-picked address is not hand-verified. Flag them here; their address
+  # and everything placed from it is blanked after the spatial joins below, so
+  # that city and county can be kept where they hold for any plausible address.
+  # MSF and BIINCCO are flagged too: no ICE source gives their address.
+  mutate(
+    address_unverified = detention_facility_code %in%
+      c("MSF", "BIINCCO") |
+      str_ends(detention_facility_code, "HOLD") &
+        # don't blank out hand-verified hold facilities
+        !detention_facility_code %in%
+          c(
+            "SNDHOLD",
+            "VENHOLD",
+            "ALMHOLD",
+            "DENHOLD",
+            "DURHOLD",
+            "GSCHOLD",
+            "ORLHOLD",
+            "ATLHOLD",
+            "BOSHOLD",
+            "BALHOLD",
+            "SPMHOLD",
+            "EUGHOLD",
+            "POOHOLD",
+            "YRKHOLD",
+            "PROHOLD",
+            "OGUHOLD",
+            "STAHOLD",
+            "OKCHOLD",
+            "LOSHOLD",
+            "BSAHOLD",
+            "RMKHOLD",
+            "PRLHOLD",
+            "SEAHOLD",
+            "HOUHOLD",
+            "JAXHOLD",
+            "WASHOLD",
+            "OMAHOLD",
+            "NORHOLD",
+            "IMPHOLD",
+            "NYCHOLD",
+            "YAKHOLD",
+            "MEDHOLD",
+            "HHWHOLD",
+            "ANCHOLD",
+            "IWAHOLD",
+            "SAJHOLD",
+            "RCMHOLD",
+            "CBPHOLD",
+            "FSAHOLD",
+            "LRAHOLD",
+            "PHOHOLD",
+            "FREHOLD",
+            "REDHOLD",
+            "SAAHOLD",
+            "SACHOLD",
+            "SFRHOLD",
+            "SMAHOLD",
+            "KROHOLD",
+            "CRIHOLD",
+            "WICHOLD",
+            "NOLHOLD",
+            "SALHOLD",
+            "POMHOLD",
+            "STLHOLD",
+            "HELHOLD",
+            "ALBHOLD",
+            "CIPHOLD",
+            "PITHOLD",
+            "WPOHOLD",
+            "COAHOLD",
+            "MEMHOLD",
+            "NSVHOLD",
+            "DALHOLD",
+            "SNAHOLD",
+            "YUMHOLD",
+            "SBDHOLD",
+            "PUEHOLD",
+            "DVDHOLD",
+            "FMYHOLD",
+            "MIAHOLD",
+            "TAMHOLD",
+            "AGAHOLD",
+            "BOIHOLD",
+            "CHIHOLD",
+            "OAKHOLD",
+            "BILHOLD",
+            "CLTHOLD",
+            "RDUHOLD",
+            "GRIHOLD",
+            "MLJHOLD",
+            "LASHOLD",
+            "BUFHOLD",
+            "CHMHOLD",
+            "CMDHOLD",
+            "KNXHOLD",
+            "MCAHOLD",
+            "MTGHOLD",
+            "STDHOLD",
+            "SLCHOLD",
+            "FDLHOLD",
+            "RICHOLD",
+            "SPOHOLD",
+            "WNTHOLD",
+            "MILHOLD",
+
+            # dec 2026 verification
+            "HARHOLD", # 450 Main Street, Hartford, CT 06103 - ICE kiosk list; https://storage.courtlistener.com/recap/gov.uscourts.ctd.170101/gov.uscourts.ctd.170101.30.0.pdf
+            "TUCHOLD", # 6431 South Country Club Road, Tucson, AZ 85706 - ICE field office list; https://tucson.com/news/local/border/article_d5339053-fab9-4c10-b2cd-6a8e485477ff.html
+            "BKLHOLD", # 800 Truxtun Avenue, Bakersfield, CA 93301 - ICE field office list; https://www.ice.gov/doclib/foia/prea_audit/bakersfieldHoldRoom_Feb7-8_2023.pdf;  no other ICE offices in city
+            "CINHOLD", # 9875 Redhill Drive, Blue Ash, OH 45242 - ICE kiosk list; https://habeasdockets.org/dockets/docket/5200/document/50948/; https://habeasdockets.org/dockets/docket/3314/document/33399/; https://www.patreon.com/elisehendrick/posts/who-profits-1-la-28157579
+            "CNGHOLD", # 2150 Stein Drive, Chattanooga, TN 37421 - ICE kiosk list; https://habeasdockets.org/dockets/docket/46770/document/406367/; https://habeasdockets.org/media/documents/74956190/001_16706688437-0555689b2202.pdf
+            "DSMHOLD", # 210 walnut st, des moines, ia - ICE kiosk list; https://www.iowapublicradio.org/political-news/2025-12-05/ice-detention-of-afghan-man-heightens-fears-in-iowas-immigrant-community
+            "HLGHOLD", # 1717 Zoy Street, Harlingen, TX 78552 - https://www.ice.gov/doclib/foia/prea_audit/harlingenResOfficeHoldRoom_May24-25_2022.pdf
+            "IEPHOLD", # 11541 Montana Avenue, El Paso, Texas 79936 - https://www.ice.gov/doclib/foia/prea_audit/iceElPasoHold%20Room_Apr11-12_2023.pdf
+            "IFIHOLD", # 2075 North Boulevard, Idaho Falls, ID 83402 - Lease notice 3ID0134, award LID07467 and LID00436; https://storage.courtlistener.com/recap/gov.uscourts.wawd.369616/gov.uscourts.wawd.369616.12.0.pdf
+            "JAKHOLD", # 202 Metroplex Boulevard, Pearl, MS 39208 - ICE kiosk list; https://mississippitoday.org/2025/09/15/immigrant-detained-despite-work-permit-no-criminal-history/;
+            "LOUHOLD", # 654 South 7th Street, Louisville, KY 40203 - https://storage.courtlistener.com/recap/gov.uscourts.kywd.140755/gov.uscourts.kywd.140755.23.9.pdf
+            "LVGHOLD", # 501 S. Las Vegas Blvd, Las Vegas, NV 89101 - https://habeasdockets.org/dockets/docket/25256/document/212798/; https://habeasdockets.org/dockets/docket/3027/document/52268/
+            "BHMHOLD", # 107 Frankfurt Circle, Birmingham, AL 35211 - https://habeasdockets.org/media/documents/73381547/001_01907228718-42dd53fafde2.pdf
+            "PHIHOLD", # 114 North 8th Street, Philadelphia, PA 19107 - https://habeasdockets.org/dockets/docket/5788/document/54151/ and atty communication
+            "ABQHOLD", # 5441 Watson Drive SE, Albuquerque, NM 87106 - lease LNM16726 (notice 8NM2119 names ICE, requires sallyport); https://www.ice.gov/doclib/foia/prea_audit/2021-AlbuquerqueHoldRoom-Nov.pdf
+            "CLMHOLD", # 675 Brooksedge Blvd, Westerville, OH 43081 - lease LOH19330 (same number as notice, requires bus sally port); https://habeasdockets.org/dockets/docket/7239/document/78422/; https://habeasdockets.org/dockets/docket/38203/document/328874/
+            "CSDHOLD", # 415 E. Pikes Peak Ave., Colorado Springs - https://gazette.com/2026/07/09/shackled-ice-detainees-seen-escorted-from-downtown-colorado-springs-bank-building/
+            "DETHOLD", # 985 Michigan Ave, Detroit, Michigan - ERO office - https://www.ice.gov/contact/field-offices?state=All&office=All&keyword=detroit; https://habeasdockets.org/media/documents/71602924/001_097014508961-4c02e0b36195.pdf
+            "KANHOLD", # 11125 North Ambassador Drive, Kansas City, MO - ICE kiosk list; https://www.courtlistener.com/docket/73422523/1/uddin-v-puter/; https://habeasdockets.org/media/documents/69938399/017_07907160039-190f50d54ac8.pdf
+            "NEWHOLD", # 970 Broad St, 11th floor, Newark NJ - ICE kiosk list; https://habeasdockets.org/dockets/docket/3233/document/32857/
+            "PCSHOLD", # 260 E Palmer St, Pecos, TX - https://www.ice.gov/doclib/foia/prea_audit/pecosHoldRoom_Jul26-27_2022.pdf
+            "INPHOLD", # 7355 Woodland Dr., Indianapolis, IN - ICE kiosk list; https://habeasdockets.org/media/documents/71988188/013_08305826953-12d0fca4b012.pdf
+            "LSFHOLD", # 27991 Buena Vista Blvd, Los Fresnos, TX - https://www.ice.gov/doclib/foia/dfra-ero/2011PortIsabelServiceProcessingCenterG324A.pdf; https://www.ice.gov/doclib/foia/prea_audit/portIsabel_SPC_Jun11-13_2024.pdf; https://assets.aclu.org/live/uploads/2024/09/2024-8-9-ICE-detention-expansion-FOIA-FILED47.pdf
+            "SFDHOLD" # 2708 N. 1st Ave., Sioux Falls, SD - GSA notice 7SD2005; Declaration D. Minn 26-cv-01393 #12 pg. 3; lease LSD14570 (notice 7SD2005 names ICE, requires sally port); govt filing, taken to ICE office in Sioux Falls for processing: https://habeasdockets.org/dockets/docket/21093/document/196599/
+          )
   ) |>
   st_as_sf(
     coords = c("longitude", "latitude"),
@@ -377,6 +398,106 @@ facility_final <-
   ) |>
   st_join(cbsa_sf, join = st_within) |>
   st_join(csa_sf, join = st_within) |>
+  mutate(
+    across(
+      c(address_full, address, zip, latitude, longitude),
+      ~ if_else(address_unverified, NA, .x)
+    ),
+    # the rest stay only if every plausible location is in the same one; city
+    # means inside the city limits, not just the mailing address
+    city = if_else(
+      detention_facility_code %in%
+        c(
+          "MSF",
+          "BIINCCO",
+          "ATTHOLD", # GSA sought replacement space well beyond Athens in 2022
+          "AUSHOLD", # Austin or Pflugerville
+          "CLEHOLD", # Cleveland or Brooklyn Heights
+          "PDNHOLD", # El Paso or Del Rio
+          "PRUHOLD", # Orem or Spanish Fork
+          "SNJHOLD", # San Jose, Morgan Hill or Stockton
+          "SPGHOLD", # Springfield or Strafford
+          "SYRHOLD", # office is now in Mattydale, outside Syracuse
+          "VVSHOLD", # Shreveport or Bossier City
+          # mailing city only: site is, or may be, outside the city limits
+          "AMTHOLD", # one possible site is outside Amarillo
+          "CRPHOLD", # on the Corpus Christi city line
+          "GRRHOLD", # outside Greer
+          "NBGHOLD", # Town of Newburgh, not the City
+          "PKEHOLD", # Blooming Grove Township, not Hawley
+          "SAGHOLD", # one possible site is outside San Angelo
+          "CHAHOLD", # St. Thomas is an island, not a city
+          "SAIHOLD" # Saipan is an island, not a city
+        ),
+      NA,
+      city
+    ),
+    across(
+      c(county, county_fips_code, state_fips_code),
+      ~ if_else(
+        detention_facility_code %in%
+          c(
+            "MSF",
+            "BIINCCO",
+            "AMTHOLD", # Potter or Randall County
+            "ATTHOLD", # GSA search area covered several counties
+            "PDNHOLD", # El Paso or Val Verde County
+            "SNJHOLD", # Santa Clara or San Joaquin County
+            "VVSHOLD" # Caddo or Bossier Parish
+          ),
+        NA,
+        .x
+      )
+    ),
+    across(
+      starts_with("core_based_statistical_area"),
+      ~ if_else(
+        detention_facility_code %in%
+          c(
+            "MSF",
+            "BIINCCO",
+            "ATTHOLD", # Athens, Tyler, Palestine or none
+            "PDNHOLD", # El Paso or Del Rio
+            "SNJHOLD" # San Jose or Stockton
+          ),
+        NA,
+        .x
+      )
+    ),
+    across(
+      starts_with("combined_statistical_area"),
+      ~ if_else(
+        detention_facility_code %in%
+          c(
+            "MSF",
+            "BIINCCO",
+            "ATTHOLD", # Dallas-Fort Worth, Tyler or none
+            "PDNHOLD" # El Paso or none
+          ),
+        NA,
+        .x
+      )
+    ),
+    field_office = if_else(
+      detention_facility_code %in%
+        c("MSF", "BIINCCO", "PDNHOLD"), # PDNHOLD: El Paso or San Antonio
+      NA,
+      field_office
+    ),
+    federal_court_district_of_confinement = if_else(
+      detention_facility_code %in%
+        c("MSF", "BIINCCO", "SNJHOLD"), # SNJHOLD: Northern or Eastern California
+      NA,
+      federal_court_district_of_confinement
+    ),
+    # the circuit is the same for every plausible hold room location
+    federal_court_circuit_of_confinement = if_else(
+      detention_facility_code %in% c("MSF", "BIINCCO"),
+      NA,
+      federal_court_circuit_of_confinement
+    )
+  ) |>
+  select(-address_unverified) |>
   mutate(
     federal_court_circuit_of_confinement = case_when(
       # 48 USC 1613(a) specifies that the Virgin Islands are in the 3st Circuit
