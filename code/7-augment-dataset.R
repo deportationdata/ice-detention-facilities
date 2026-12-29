@@ -214,25 +214,6 @@ facility_final <-
     longitude = coalesce(longitude_manual, longitude)
   ) |>
   select(-latitude_manual, -longitude_manual) |>
-  # Two hold rooms have no coordinates in any source, but their county, field
-  # office and courts are certain. These points only place them for the spatial
-  # joins; they are blanked with the other unverified addresses below.
-  mutate(
-    latitude = case_when(
-      !is.na(latitude) ~ latitude,
-      detention_facility_code == "CHSHOLD" ~ 38.35146, # ERO office, 405 Capitol St, Charleston, WV - ICE office list (FOIA 2018-ICFO-56530)
-      detention_facility_code == "SAIHOLD" ~ 15.15622 # Saipan; one municipality, field office and district
-    ),
-    longitude = case_when(
-      !is.na(longitude) ~ longitude,
-      detention_facility_code == "CHSHOLD" ~ -81.63209,
-      detention_facility_code == "SAIHOLD" ~ 145.70368
-    ),
-    city = case_when(
-      detention_facility_code == "CHSHOLD" ~ "Charleston",
-      TRUE ~ city
-    )
-  ) |>
   select(-aor) |>
   # Hold rooms whose currently-picked address is not hand-verified. Flag them here; their address
   # and everything placed from it is blanked after the spatial joins below, so
@@ -340,7 +321,7 @@ facility_final <-
             "WNTHOLD",
             "MILHOLD",
 
-            # dec 2026 verification
+            # dec 2026 verification based on single document tying address to detentions
             "HARHOLD", # 450 Main Street, Hartford, CT 06103 - ICE kiosk list; https://storage.courtlistener.com/recap/gov.uscourts.ctd.170101/gov.uscourts.ctd.170101.30.0.pdf
             "TUCHOLD", # 6431 South Country Club Road, Tucson, AZ 85706 - ICE field office list; https://tucson.com/news/local/border/article_d5339053-fab9-4c10-b2cd-6a8e485477ff.html
             "BKLHOLD", # 800 Truxtun Avenue, Bakersfield, CA 93301 - ICE field office list; https://www.ice.gov/doclib/foia/prea_audit/bakersfieldHoldRoom_Feb7-8_2023.pdf;  no other ICE offices in city
@@ -365,7 +346,14 @@ facility_final <-
             "INPHOLD", # 7355 Woodland Dr., Indianapolis, IN - ICE kiosk list; https://habeasdockets.org/media/documents/71988188/013_08305826953-12d0fca4b012.pdf
             "LSFHOLD", # 27991 Buena Vista Blvd, Los Fresnos, TX - https://www.ice.gov/doclib/foia/dfra-ero/2011PortIsabelServiceProcessingCenterG324A.pdf; https://www.ice.gov/doclib/foia/prea_audit/portIsabel_SPC_Jun11-13_2024.pdf; https://assets.aclu.org/live/uploads/2024/09/2024-8-9-ICE-detention-expansion-FOIA-FILED47.pdf
             "SFDHOLD", # 2708 N. 1st Ave., Sioux Falls, SD - GSA notice 7SD2005; Declaration D. Minn 26-cv-01393 #12 pg. 3; lease LSD14570 (notice 7SD2005 names ICE, requires sally port); govt filing, taken to ICE office in Sioux Falls for processing: https://habeasdockets.org/dockets/docket/21093/document/196599/
-            "SJUHOLD" # Luis Muñoz Marín International Airport, international arrivals terminal area, Carolina, PR 00979 (manual entry in inputs/addresses_manual2.csv; ICE sources say San Juan, the airport is in Carolina) - ICE facility list (FOIA 22955); https://www.cbp.gov/newsroom/local-media-release/cbp-announces-renovations-sju-federal-inspection-station
+            "SJUHOLD", # Luis Muñoz Marín International Airport, international arrivals terminal area, Carolina, PR 00979 (manual entry in inputs/addresses_manual2.csv; ICE sources say San Juan, the airport is in Carolina) - ICE facility list (FOIA 22955); https://www.cbp.gov/newsroom/local-media-release/cbp-announces-renovations-sju-federal-inspection-station
+            "SAIHOLD", # Joeten Gualo Rai Center, Unit 2, Chalan Pale Arnold & Europa Pl, Gualo Rai, Saipan, MP 96950 (ICE office in Saipan) - address: https://www.ice.gov/contact/check-in?page=4; https://sam.gov/workspace/contract/opp/6c67d511c7b939b47916363e040507bf/view; https://sam.gov/workspace/contract/opp/fada1fcc97ae4e20b48ce1fcbeb89d16/view; https://www.doi.gov/sites/default/files/uploads/CNMI_Immigration_Dec_2012_Presidential_Report_FINAL.pdf; https://www.mvariety.com/news/local/ice-custody-continues-for-israeli-national-updated/article_cc9e024d-a425-59fb-8fb9-246237bc0152.html
+            "CHSHOLD", # 36 Jacobson Drive, Unit 4, Poca, WV 25159 - https://www.wvgazettemail.com/news/legal_affairs/west-virginias-ice-processing-center-moves-from-charleston-to-poca-heres-why/article_ab76e896-5a31-5495-bb07-14e3c7f4d424.html; https://www.courtlistener.com/docket/75311578/29/dominguez-dominguez-v-venturella/
+
+            # based on ICE connection and sallyport and no direct tie to detention
+            "FRDHOLD", # 3770 Puritan Way, Unit J, Frederick, CO 80516 - ICE check-in list; Lease notice 3CO0621-A, award LCO14840; https://fbo.gov.surf/FBO/Solicitation/3CO0621-A; https://www.ice.gov/node/62138
+            "RENHOLD", # 6999 Sierra Center Parkway, Reno, NV 89511 - Lease notice 4NV0102, award GS-09B-02417 and LNV03490; https://fbo.gov.surf/FBO/Solicitation/4NV0102; https://fbo.gov.surf/FBO/Solicitation/4NV0102C
+            "STUHOLD" # 3500 SE Commerce Avenue, Stuart, FL 34997 - Lease notice 20-REG04_8FL2543, award LFL01337; https://www.courtlistener.com/docket/74777814/10/destin-v-elliston/; https://sam.gov/workspace/contract/opp/b0a7de81acde4fe3865ed74c13fc97d1/view
           )
   ) |>
   st_as_sf(
@@ -424,8 +412,7 @@ facility_final <-
           "NBGHOLD", # Town of Newburgh, not the City
           "PKEHOLD", # Blooming Grove Township, not Hawley
           "SAGHOLD", # one possible site is outside San Angelo
-          "CHAHOLD", # St. Thomas is an island, not a city
-          "SAIHOLD" # Saipan is an island, not a city
+          "CHAHOLD" # St. Thomas is an island, not a city
         ),
       NA,
       city

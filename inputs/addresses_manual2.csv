@@ -393,7 +393,7 @@ team-geocoding,RVRCCLA,River Correctional Center,"26362 Highway 15, Ferriday, LA
 team-geocoding,STRAFNH,Strafford County Corrections,"266 County Farm Road, Dover, NH 03820",266 County Farm Road,Dover,NH,43.21782859,-70.94013597,3820,2
 team-geocoding,CHRLTFL,Charlotte County Jail,"26601 Airport Rd, Punta Gorda, FL 33982",26601 Airport Rd,Punta Gorda,FL,26.91495297,-82.00683319,33982,4
 new,ALLEGVA,Alleghany County Jail,"268 West Main Street, Covington, VA 24426",268 West Main Street,Covington,VA,37.7927241,-79.99578035,24426,5
-hold,SFDHOLD,Sioux Falls Hold Room,"2708 N. 1st Avenue, Sioux Falls, Sd 57104",2708 N. 1st Avenue,Sioux Falls,SD,43.57649692,-96.72352389,57104,2
+hold,SFDHOLD,Sioux Falls Hold Room,"2708 N. 1st Avenue, Sioux Falls, Sd 57104",2708 N. 1st Avenue,Sioux Falls,SD,43.57652,-96.72373,57104,2
 team-geocoding,UPSLSIA,Unitypoint Health St Lukes Hospital Sxc,"2720 Stone Park Boulevard, Sioux City, IA 51104",2720 Stone Park Boulevard,Sioux City,IA,42.51900551,-96.40598748,51104,4
 hold,CSDHOLD,Colo Springs Den HSI Hold,"2739 E Las Vegas St, Colorado Springs, Co 80906",2739 E Las Vegas St,Colorado Springs,CO,38.78740899,-104.779556,80906,6
 hold,MANHOLD,Manchester Hold Room,"275 Chestnut Street, Manchester, Nh 03101",275 Chestnut Street,Manchester,NH,42.98871864,-71.46031827,3101,2
@@ -500,7 +500,7 @@ team-geocoding,ADDCOVT,Addison County Jail,"35 Court Street, Middlebury, VT 0575
 team-geocoding,HUDSONJ,Hudson County Jail,"35 Hackensack Ave., Kearny, NJ 07032",35 Hackensack Ave.,Kearny,NJ,40.72807538,-74.10842526,7032,2
 team-geocoding,STJOSAZ,St Joseph's Hospital & Medical Center,"350 West Thomas Rd, Phoenix, AZ 85013",350 West Thomas Rd,Phoenix,AZ,33.48092072,-112.0792416,85013,3
 team-geocoding,CCHRTTX,Cedar Crest Hospital Treat,"3500 I-35 Frontage Rd, Belton, TX 76513",3500 I-35 Frontage Rd,Belton,TX,31.0214428,-97.47648886,76513,5
-hold,STUHOLD,Stuart Hold Room,"3500 Se Comerce Ave, Stuart, Fl 34997",3500 Se Comerce Ave,Stuart,FL,27.16264739,-80.22172729,34997,4
+hold,STUHOLD,Stuart Hold Room,"3500 SE Commerce Avenue, Stuart, FL 34997",3500 SE Commerce Avenue,Stuart,FL,27.16285,-80.22201,34997,4
 team-geocoding,MEMRHFL,Memorial Regional Hospital,"3501 Johnson St, Hollywood, FL 33021",3501 Johnson St,Hollywood,FL,26.01965398,-80.180432,33021,5
 hold,LBKHOLD,Lubbock Hold Room,"3502 N Holly Ave, Lubbock, Tx 79403",3502 N Holly Ave,Lubbock,TX,33.63233333,-101.7958889,79403,3
 team-geocoding,LUBBOTX,Lubbock County Detention Center,"3502 N Holly Ave, Lubbock, TX 79403",3502 N Holly Ave,Lubbock,TX,33.63257513,-101.7955856,79403,3
@@ -520,7 +520,7 @@ hold,YAKHOLD,Yakima Sub-Office,"3701 River Road, Yakima, Wa 98902",3701 River Ro
 team-geocoding,CHAVENM,Chavez Detention Center,"3701 S Atkinson Ave, Roswell, NM 88203",3701 S Atkinson Ave,Roswell,NM,33.35126736,-104.5055643,88203,4
 hold,MEDHOLD,Medford Sub-Office,"3715 International Way, Medford, Or 97504",3715 International Way,Medford,OR,42.37316605,-122.8666184,97504,3
 team-geocoding,HENDENC,Henderson County Detention Facility,"375 1st Avenue East, Hendersonville, NC 28792",375 1st Avenue East,Hendersonville,NC,35.3158728,-82.45598946,28792,4
-hold,FRDHOLD,Frederick Hold Room,"3770 Puritan Way Unit J, Frederick, Co 80516",3770 Puritan Way Unit J,Frederick,CO,40.08193501,-104.985039,80516,2
+hold,FRDHOLD,Frederick Hold Room,"3770 Puritan Way Unit J, Frederick, Co 80516",3770 Puritan Way Unit J,Frederick,CO,40.0818,-104.98492,80516,2
 team-geocoding,BOPPHX,Phoenix Federal Correctional Inst,"37900 N 45th Ave, Phoenix, AZ 85086",37900 N 45th Ave,Phoenix,AZ,33.83242985,-112.1619896,85086,2
 team-geocoding,CASCAMT,"Cascade County Jail, MT","3800 Ulm North Frontage Road, Great Falls, MT 59404",3800 Ulm North Frontage Road,Great Falls,MT,47.46905431,-111.3676879,59404,2
 team-geocoding,COXMEMO,Coxhealth Medical Center South,"3801 South National Ave., Springfield, MO 65807",3801 South National Ave.,Springfield,MO,37.14577927,-93.27913576,65807,4
@@ -713,7 +713,7 @@ team-geocoding,CHFLDVA,Chesterfield County Jail,"6900 Mimms Dr, Chesterfield, VA
 team-geocoding,WALTNFL,Walton County Department of Corrections,"691 Institution Rd., Defuniak Springs, FL 32433",691 Institution Rd.,Defuniak Springs,FL,30.7780307,-86.10312887,32433,
 team-geocoding,XXBLISS,Dod Detention Facility At Fort Bliss,"6920 Digital Rd, El Paso, TX 79936",6920 Digital Rd,El Paso,TX,31.81113348,-106.2994954,79936,
 team-geocoding,EROFCB,Enforcement and Removal Operations El Paso Camp East Montana,"6920 Digital Road, El Paso, TX 79936",6920 Digital Road,El Paso,TX,31.811927,-106.2981181,79936,
-hold,RENHOLD,Reno Hold Room,"6999 Sierra Center Parkway, Reno, Nv 89511",6999 Sierra Center Parkway,Reno,NV,39.46210857,-119.7775334,89511,
+hold,RENHOLD,Reno Hold Room,"6999 Sierra Center Parkway, Reno, Nv 89511",6999 Sierra Center Parkway,Reno,NV,39.46215,-119.7775,89511,
 team-geocoding,VTCHTDN,Chittenden Regional Correctional Facility,"7 Farrell Street, South Burlington, VT 05403",7 Farrell Street,South Burlington,VT,44.44639778,-73.20538039,5403,
 team-geocoding,BOPPHL,Fdc Philadelphia,"700 Arch Street, Philadelphia, PA 19106",700 Arch Street,Philadelphia,PA,39.95254135,-75.1520479,19106,
 team-geocoding,MNROEMI,Monroe County Jail,"100 East 2nd Street, Monroe, MI 48161",100 East 2nd Street,Monroe,MI,41.91375155,-83.39754935,48161,
@@ -856,6 +856,8 @@ hold,SAVHOLD,Savannah Hold Room,"1050 Carl Griffin Dr, Savannah, GA 31405",1050 
 hold,OAKHOLD,Oakdale Holding Room,"1010 E Whatley Rd, Oakdale, LA 71463",1010 E Whatley Rd,Oakdale,LA,30.831289629029506,-92.65036902511154,71463,
 hold,FDLHOLD,Ferndale Hold Room,"5200 Industrial Pl Ferndale, WA 98248",5200 Industrial Pl,Ferndale,WA,48.82982219180827,-122.55544009860967,98248,
 hold,SJUHOLD,San Juan Airport Hold Room,"Luis Muñoz Marín International Airport, International Arrivals Terminal Area, Carolina, PR 00979","Luis Muñoz Marín International Airport, International Arrivals Terminal Area",Carolina,PR,18.43936,-66.00362,979,
+hold,SAIHOLD,Saipan Hold Room,"Joeten Gualo Rai Center, Unit 2, Chalan Pale Arnold and Europa Place, Saipan, MP 96950","Joeten Gualo Rai Center, Unit 2, Chalan Pale Arnold and Europa Place",Saipan,MP,15.1879,145.7204,96950,
+hold,CHSHOLD,ERO Charleston WV Hold Room,"36 Jacobson Drive, Unit 4, Poca, WV 25159","36 Jacobson Drive, Unit 4",Poca,WV,38.4519,-81.8171,25159,
 new,XXALXFM,Alexandria Family Staging Center,"1603 Frank Luke Blvd, Alexandria, LA 71303",1603 Frank Luke Blvd,Alexandria,LA,31.3249497,-92.5357202,71303,
 new,ANDERSC,Anderson County Detention Center,"1009 David Lee Coffee Place, Anderson, SC 29625",1009 David Lee Coffee Place,Anderson,SC,34.5335213,-82.6831055,29625,
 new,UCBPMCA,CBP Movement Coordination Area,"311 Athey Ave, San Diego, CA 92173",311 Athey Ave,San Diego,CA,32.5650991,-117.0523741,92173,
