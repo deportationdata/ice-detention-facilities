@@ -855,6 +855,7 @@ new,DELAWPA,George W. Hill Correctional Facility,"500 Cheyney Road, Thornton, PA
 hold,SAVHOLD,Savannah Hold Room,"1050 Carl Griffin Dr, Savannah, GA 31405",1050 Carl Griffin Dr,Savannah,GA,32.06706317931771,-81.16854290804255,31405,
 hold,OAKHOLD,Oakdale Holding Room,"1010 E Whatley Rd, Oakdale, LA 71463",1010 E Whatley Rd,Oakdale,LA,30.831289629029506,-92.65036902511154,71463,
 hold,FDLHOLD,Ferndale Hold Room,"5200 Industrial Pl Ferndale, WA 98248",5200 Industrial Pl,Ferndale,WA,48.82982219180827,-122.55544009860967,98248,
+hold,SJUHOLD,San Juan Airport Hold Room,"Luis Muñoz Marín International Airport, International Arrivals Terminal Area, Carolina, PR 00979","Luis Muñoz Marín International Airport, International Arrivals Terminal Area",Carolina,PR,18.43936,-66.00362,979,
 new,XXALXFM,Alexandria Family Staging Center,"1603 Frank Luke Blvd, Alexandria, LA 71303",1603 Frank Luke Blvd,Alexandria,LA,31.3249497,-92.5357202,71303,
 new,ANDERSC,Anderson County Detention Center,"1009 David Lee Coffee Place, Anderson, SC 29625",1009 David Lee Coffee Place,Anderson,SC,34.5335213,-82.6831055,29625,
 new,UCBPMCA,CBP Movement Coordination Area,"311 Athey Ave, San Diego, CA 92173",311 Athey Ave,San Diego,CA,32.5650991,-117.0523741,92173,

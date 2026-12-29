@@ -214,25 +214,22 @@ facility_final <-
     longitude = coalesce(longitude_manual, longitude)
   ) |>
   select(-latitude_manual, -longitude_manual) |>
-  # Three hold rooms have no coordinates in any source, but their county, field
+  # Two hold rooms have no coordinates in any source, but their county, field
   # office and courts are certain. These points only place them for the spatial
   # joins; they are blanked with the other unverified addresses below.
   mutate(
     latitude = case_when(
       !is.na(latitude) ~ latitude,
       detention_facility_code == "CHSHOLD" ~ 38.35146, # ERO office, 405 Capitol St, Charleston, WV - ICE office list (FOIA 2018-ICFO-56530)
-      detention_facility_code == "SAIHOLD" ~ 15.15622, # Saipan; one municipality, field office and district
-      detention_facility_code == "SJUHOLD" ~ 18.43753 # Luis Munoz Marin airport, Carolina, PR
+      detention_facility_code == "SAIHOLD" ~ 15.15622 # Saipan; one municipality, field office and district
     ),
     longitude = case_when(
       !is.na(longitude) ~ longitude,
       detention_facility_code == "CHSHOLD" ~ -81.63209,
-      detention_facility_code == "SAIHOLD" ~ 145.70368,
-      detention_facility_code == "SJUHOLD" ~ -66.00470
+      detention_facility_code == "SAIHOLD" ~ 145.70368
     ),
     city = case_when(
       detention_facility_code == "CHSHOLD" ~ "Charleston",
-      detention_facility_code == "SJUHOLD" ~ "Carolina", # sources say San Juan; the airport is in Carolina
       TRUE ~ city
     )
   ) |>
@@ -367,7 +364,8 @@ facility_final <-
             "PCSHOLD", # 260 E Palmer St, Pecos, TX - https://www.ice.gov/doclib/foia/prea_audit/pecosHoldRoom_Jul26-27_2022.pdf
             "INPHOLD", # 7355 Woodland Dr., Indianapolis, IN - ICE kiosk list; https://habeasdockets.org/media/documents/71988188/013_08305826953-12d0fca4b012.pdf
             "LSFHOLD", # 27991 Buena Vista Blvd, Los Fresnos, TX - https://www.ice.gov/doclib/foia/dfra-ero/2011PortIsabelServiceProcessingCenterG324A.pdf; https://www.ice.gov/doclib/foia/prea_audit/portIsabel_SPC_Jun11-13_2024.pdf; https://assets.aclu.org/live/uploads/2024/09/2024-8-9-ICE-detention-expansion-FOIA-FILED47.pdf
-            "SFDHOLD" # 2708 N. 1st Ave., Sioux Falls, SD - GSA notice 7SD2005; Declaration D. Minn 26-cv-01393 #12 pg. 3; lease LSD14570 (notice 7SD2005 names ICE, requires sally port); govt filing, taken to ICE office in Sioux Falls for processing: https://habeasdockets.org/dockets/docket/21093/document/196599/
+            "SFDHOLD", # 2708 N. 1st Ave., Sioux Falls, SD - GSA notice 7SD2005; Declaration D. Minn 26-cv-01393 #12 pg. 3; lease LSD14570 (notice 7SD2005 names ICE, requires sally port); govt filing, taken to ICE office in Sioux Falls for processing: https://habeasdockets.org/dockets/docket/21093/document/196599/
+            "SJUHOLD" # Luis Muñoz Marín International Airport, international arrivals terminal area, Carolina, PR 00979 (manual entry in inputs/addresses_manual2.csv; ICE sources say San Juan, the airport is in Carolina) - ICE facility list (FOIA 22955); https://www.cbp.gov/newsroom/local-media-release/cbp-announces-renovations-sju-federal-inspection-station
           )
   ) |>
   st_as_sf(
