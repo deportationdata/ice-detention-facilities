@@ -83,47 +83,39 @@ jobs:
           cache-version: 1
 
       - name: Run diff script
+        # Two versions: every row for the attached file, and tables capped at
+        # 100 rows for the comment.
         run: |
-          Rscript code/diff-facilities-pr.R \
-            _main/data/facilities-latest-sf.parquet \
-            data/facilities-latest-sf.parquet \
-            > /tmp/pr-diff-comment.md
+          main=_main/data/facilities-latest-sf.parquet
+          pr=data/facilities-latest-sf.parquet
+          Rscript code/diff-facilities-pr.R "$main" "$pr"     > /tmp/facilities-diff-full.md
+          Rscript code/diff-facilities-pr.R "$main" "$pr" 100 > /tmp/pr-diff-short.md
 
-      - name: Split diff into comment-sized parts
-        # GitHub caps comment bodies at ~65k chars. Split on line boundaries so
-        # no rows are lost, repeating the section heading and table header at
-        # the top of each continuation. Every part carries the marker so the
-        # next step can find it on later runs.
+      - name: Upload full diff
+        id: full_diff
+        uses: actions/upload-artifact@v4
+        with:
+          name: facilities-diff-pr-${{ steps.pr.outputs.number }}
+          path: /tmp/facilities-diff-full.md
+          if-no-files-found: error
+
+      - name: Build comment body
+        # Link the full file under the title. GitHub caps comment bodies at ~65k
+        # chars, so also stop at a line boundary before 60k as a safeguard.
+        env:
+          FULL_DIFF_URL: ${{ steps.full_diff.outputs.artifact-url }}
         run: |
-          rm -rf /tmp/pr-diff-parts && mkdir -p /tmp/pr-diff-parts
-          LC_ALL=C awk -v max=60000 -v dir=/tmp/pr-diff-parts '
-            function emit(s) { print s > file; size += length(s) + 1 }
-            function start_part() {
-              if (file != "") close(file)
-              part++; size = 0
-              file = sprintf("%s/%04d.md", dir, part)
+          LC_ALL=C awk -v max=60000 -v url="$FULL_DIFF_URL" '
+            size + length($0) + 1 > max {
+              print "\n_…cut off at 60k characters; see the full diff file._"
+              exit
             }
-            BEGIN { start_part() }
-            {
-              if ($0 ~ /^### /) section = $0
-              if ($0 ~ /^\|/) row++; else row = 0
-              if (row == 1) header = $0
-              if (row == 2) rule = $0
-              if (size > 0 && size + length($0) + 1 > max) {
-                start_part()
-                emit("<!-- pr-diff-bot -->")
-                emit("_Diff continued (part " part")_")
-                emit("")
-                if (section != "" && $0 != section) { emit(section " (continued)"); emit("") }
-                if (row >= 2) emit(header)
-                if (row >= 3) emit(rule)
-              }
-              emit($0)
-            }
-          ' /tmp/pr-diff-comment.md
-          ls -l /tmp/pr-diff-parts
+            { print; size += length($0) + 1 }
+            /^## / && !linked { print "\n[Download the full diff (every row)](" url ")"; linked = 1 }
+          ' /tmp/pr-diff-short.md > /tmp/pr-diff-comment.md
+          wc -c /tmp/facilities-diff-full.md /tmp/pr-diff-comment.md
 
-      - name: Post or update comments on PR
+      - name: Post or update comment on PR
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           PR_NUMBER: ${{ steps.pr.outputs.number }}
@@ -135,30 +127,26 @@ jobs:
           ids=$(gh api --paginate "repos/${REPO}/issues/${PR_NUMBER}/comments" \
             --jq '.[] | select(.body != null and (.body | contains("<!-- pr-diff-bot -->"))) | .id')
           existing=($ids) # numeric ids, one per line
-          parts=(/tmp/pr-diff-parts/*.md)
-          echo "pr-diff-bot comments found: ${#existing[@]} ; parts to post: ${#parts[@]}"
+          primary="${existing[0]:-}"
+          echo "pr-diff-bot comments found: ${#existing[@]} ; primary: '${primary:-none}'"
 
-          # Reuse existing comments in order, creating more as needed.
-          for i in "${!parts[@]}"; do
-            # Build the JSON body explicitly. `gh api -F body=@file` URL-encodes
-            # content, which was producing comments whose bodies didn't match the
-            # marker on the next run.
-            jq -Rs '{body: .}' < "${parts[$i]}" > /tmp/pr-comment-body.json
-            id="${existing[$i]:-}"
-            if [ -n "$id" ]; then
-              echo "Patching comment ${id}"
-              gh api -X PATCH "repos/${REPO}/issues/comments/${id}" \
-                --input /tmp/pr-comment-body.json > /dev/null
-            else
-              echo "Creating new comment"
-              gh api -X POST "repos/${REPO}/issues/${PR_NUMBER}/comments" \
-                --input /tmp/pr-comment-body.json > /dev/null
-            fi
-            sleep 1 # stay under GitHub's secondary rate limit
-          done
+          # Build the JSON body explicitly. `gh api -F body=@file` URL-encodes
+          # content, which was producing comments whose bodies didn't match the
+          # marker on the next run.
+          jq -Rs '{body: .}' < /tmp/pr-diff-comment.md > /tmp/pr-comment-body.json
 
-          # Delete leftovers from a previous, longer diff (or duplicates).
-          for id in "${existing[@]:${#parts[@]}}"; do
+          if [ -n "$primary" ]; then
+            echo "Patching comment ${primary}"
+            gh api -X PATCH "repos/${REPO}/issues/comments/${primary}" \
+              --input /tmp/pr-comment-body.json > /dev/null
+          else
+            echo "Creating new comment"
+            gh api -X POST "repos/${REPO}/issues/${PR_NUMBER}/comments" \
+              --input /tmp/pr-comment-body.json > /dev/null
+          fi
+
+          # Delete extras left by earlier runs that split the diff.
+          for id in "${existing[@]:1}"; do
             echo "Deleting surplus pr-diff-bot comment ${id}"
             gh api -X DELETE "repos/${REPO}/issues/comments/${id}" >/dev/null || true
           done
