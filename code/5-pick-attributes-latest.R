@@ -297,21 +297,6 @@ arrow::write_parquet(
   "data/facilities-values-long.parquet"
 )
 
-ice_sources <- c(
-  "2015",
-  "2017",
-  "05655",
-  "10-2554-527",
-  "14-09300",
-  "22955",
-  "41855",
-  "51185",
-  "dedicated",
-  "detention_management",
-  "detentions",
-  "website"
-)
-
 cells_with_errors <-
   tribble(
     ~detention_facility_code , ~source   , ~date                 , ~variable      , ~notes                                                                                     ,
@@ -345,22 +330,9 @@ facility_latest_values <-
   ) |>
   mutate(
     source_hierarchy = case_when(
-      source %in%
-        c(
-          "05655",
-          "2015",
-          "2017",
-          "22955",
-          "41855",
-          "51185",
-          "dedicated",
-          "detention_management",
-          "detentions",
-          "eoir",
-          "hrw",
-          "website"
-        ) ~
-        1,
+      # EOIR is not an ICE source, but its addresses are current, so it ranks
+      # with them
+      source %in% c(ice_sources, "eoir") ~ 1,
       source %in% c("manual", "noccc_hold_rooms") ~ 2,
       TRUE ~ 0
     )
@@ -381,6 +353,19 @@ facility_latest_values <-
       c("address", "address_full") &
       is_likely_street_address(value)) |
       source == "manual",
+    # hold rooms: after a manual entry, take the location from the 2022
+    # authorized list ahead of every other source. Later ICE lists (22955,
+    # 05655, 41855) often repeat an older hold room address, and this keeps
+    # address, address_full, city and zip coming from the same source. The
+    # list's zips are added in 1-process-authorized-list-2022.R.
+    case_when(
+      source == "manual" ~ 2,
+      str_ends(detention_facility_code, "HOLD") &
+        source == "authorized_list_2022" &
+        variable %in% c("address", "address_full", "city", "zip") ~
+        1,
+      TRUE ~ 0
+    ),
     source_hierarchy,
     variable == "name" & source == "website",
     date,

@@ -34,6 +34,9 @@ facilities_2015 <-
 facilities_2017 <-
   arrow::read_parquet("data/facilities-2017.parquet")
 
+facilities_authorized_2022 <-
+  arrow::read_parquet("data/facilities-authorized-list-2022.parquet")
+
 facilities_dedicated_nondedicated <-
   arrow::read_parquet("data/facilities-dedicated-nondedicated.parquet")
 
@@ -137,6 +140,11 @@ facility_attributes <-
     "2017" = facilities_2017 |>
       select(any_of(all_fields), date),
     "2015" = facilities_2015 |>
+      select(any_of(all_fields), date),
+    "authorized_list_2022" = facilities_authorized_2022 |>
+      # rows whose code and name disagree with the other sources; see
+      # 1-process-authorized-list-2022.R
+      filter(!code_name_conflict) |>
       select(any_of(all_fields), date),
     "05655" = detentions_05655 |>
       select(any_of(all_fields), date),

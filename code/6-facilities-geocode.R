@@ -13,20 +13,7 @@ facility_list <-
     "data/facilities-attributes-cleaned-with-codes.parquet"
   ) |>
   filter(
-    source %in%
-      c(
-        "05655",
-        "2015",
-        "2017",
-        "22955",
-        "41855",
-        "51185",
-        "dedicated",
-        "detention_management",
-        "detentions",
-        "hrw",
-        "website"
-      ),
+    source %in% ice_sources,
     date >= as.Date("2025-01-01")
   ) |>
   distinct(detention_facility_code) |>
