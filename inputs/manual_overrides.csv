@@ -427,7 +427,7 @@ team-geocoding,STFRCTX,,300 El Rancho Way,Dilley,TX,28.65785369,-99.20038782,780
 team-geocoding,TASTDTX,,300 El Rancho Way,Dilley,TX,28.65783248,-99.20043079,78017,4
 team-geocoding,CULBETX,,300 La Caverna,Van Horn,TX,31.04297641,-104.830544,79855,4
 hold,TULHOLD,,1603 S 101st East Avenue,Tulsa,OK,36.13981,-95.86339,74128,4
-hold,LOSHOLD,,300 N. Los Angeles Street Room B17,Los Angeles,CA,34.053742,-118.23961,90012,4
+hold,LOSHOLD,Los Angeles Custody Case,300 N. Los Angeles Street Room B17,Los Angeles,CA,34.053742,-118.23961,90012,4
 team-geocoding,TULCOOK,,300 North Denver Avenue,Tulsa,OK,36.15724099,-95.99931204,74103,2
 team-geocoding,KENTOKY,,3000 Decker Crane Lane,Covington,KY,39.00247471,-84.53050924,41017,2
 hold,PITHOLD,,3000 Sidney Street Suite 100,Pittsburgh,PA,40.42482874,-79.96079956,15203,3
@@ -825,7 +825,7 @@ team-geocoding,COCONAZ,,951 E. Sawmill Rd,Flagstaff,AZ,35.18722484,-111.6411599,
 new,CAMERTX,,954 E. Harrison,Olmito,TX,25.90778902,-97.49519098,78520,
 team-geocoding,JENATLA,,96 George Thompson Dr.,Alexandria,LA,31.3175636,-92.53649027,71303,
 team-geocoding,ROCKINH,,96 North Road,Brentwood,NH,43.01201382,-71.05077908,3833,
-hold,NEWHOLD,,970 Broad Street 11th Floor,Newark,NJ,40.73013,-74.17427,7102,
+hold,NEWHOLD,Newark Hold Room,970 Broad Street 11th Floor,Newark,NJ,40.73013,-74.17427,7102,
 team-geocoding,PINALAZ,,971 N. Jason Lopez Circle,Florence,AZ,33.04146965,-111.377858,85132,
 hold,CINHOLD,,9875 Redhill Drive,Blue Ash,OH,39.23829,-84.38036,45242,
 team-geocoding,WEBDCTX,,9998 S. Highway 83,Laredo,TX,27.36981816,-99.49028435,78046,
