@@ -126,14 +126,16 @@ clean_facility_name <- function(str) {
 clean_city <- function(str) {
   str |>
     str_to_lower() |>
+    # the optional period is consumed too, so "St. George" becomes
+    # "saint george", not "saint. george"
     str_replace_all(c(
-      "\\bmt\\b" = "mount",
-      "\\bft\\b" = "fort",
-      "\\bste\\b" = "saint",
-      "\\bst\\b" = "saint",
-      "\\bspgs\\b" = "springs",
-      "\\bspg\\b" = "springs",
-      "\\bn\\b" = "north"
+      "\\bmt\\b\\.?" = "mount",
+      "\\bft\\b\\.?" = "fort",
+      "\\bste\\b\\.?" = "saint",
+      "\\bst\\b\\.?" = "saint",
+      "\\bspgs\\b\\.?" = "springs",
+      "\\bspg\\b\\.?" = "springs",
+      "\\bn\\b\\.?" = "north"
     ))
 }
 
