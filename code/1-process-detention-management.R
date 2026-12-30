@@ -154,6 +154,18 @@ facilities_df <-
     )
   )
 
+# only the latest release per facility is kept below, so first record whether
+# any 2025+ release reports a population
+facilities_df <-
+  facilities_df |>
+  mutate(
+    any_population_since_2025 = any(
+      date >= as.Date("2025-01-01") & average_daily_population > 0,
+      na.rm = TRUE
+    ),
+    .by = c(name, city, state)
+  )
+
 facilities_df <-
   facilities_df |>
   slice_max(

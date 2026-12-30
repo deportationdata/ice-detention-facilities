@@ -46,6 +46,8 @@ classification_overrides <-
   select(-note)
 
 # codes in ICE's booking data that are not detention facilities
+# BPC: ICE's data still show stays here (32 since Jan 1 2025, the latest in July
+# 2026), but the Boston SPC has closed, so we exclude it anyway
 excluded_facilities <-
   tribble(
     ~detention_facility_code , ~note           ,
@@ -117,14 +119,12 @@ non_record_sources <-
   distinct(detention_facility_code, .keep_all = TRUE)
 
 # ICE's detention statistics list some facilities with a blank or zero
-# population. drop those with no other 2025+ source
+# population in every 2025+ release. drop those with no other 2025+ source
 detention_management_no_population <-
   recent_ice_attributes |>
   filter(source == "detention_management") |>
   summarize(
-    no_population = all(
-      is.na(average_daily_population) | average_daily_population == 0
-    ),
+    no_population = !any(any_population_since_2025),
     .by = detention_facility_code
   ) |>
   filter(no_population)
@@ -174,6 +174,11 @@ facility_formatted <-
       str_replace_all(
         regex("\\bincororated\\b", ignore_case = TRUE),
         "Incorporated"
+      ) |>
+      # typo in ICE's records for BKLHOLD
+      str_replace_all(
+        regex("\\bbakerfield\\b", ignore_case = TRUE),
+        "Bakersfield"
       ) |>
       str_replace_all(
         regex("\\bmanhat\\b", ignore_case = TRUE),
@@ -230,6 +235,8 @@ facility_formatted <-
           "THOP",
           "F",
           "PD",
+          "PDN",
+          "POE",
           "YMCA",
           "APSO",
           "LBJ",
@@ -268,6 +275,9 @@ facility_formatted <-
           state.abb
         )
       ) |>
+      # "LA" before another word is a Spanish article, not Louisiana, unless it
+      # follows a comma ("LA Palma" -> "La Palma")
+      str_replace_all("(?<!, )\\bLA(?= [A-Z][a-z])", "La") |>
       str_replace_all("\\bCorecivic\\b", "CoreCivic") |>
       # punctuation spacing: hyphens, commas, parentheses
       str_replace_all(" -(?=\\S)", " - ") |>
@@ -360,7 +370,7 @@ facility_formatted <-
           "County|Parish|Jail|Police|PD|BRRJ|Correctional|Detention Center"
         ) ~ "Non-dedicated facility",
 
-        TRUE ~ type_latest
+        TRUE ~ "Unknown"
       )
     ),
 
@@ -381,7 +391,8 @@ facility_formatted <-
           c(
             "Dedicated facility",
             "Non-dedicated facility"
-          ) ~ "State, county, or local government"
+          ) ~ "State, county, or local government",
+        TRUE ~ "Unknown"
       )
     ),
 
@@ -395,6 +406,7 @@ facility_formatted <-
       str_detect(type_latest, "FAM") ~ "Family",
       type_simplified %in%
         c("CBP", "Hold room", "Staging facility") ~ "Mixed",
+      type_simplified == "Unknown" ~ "Unknown",
       TRUE ~ "Adult"
     ),
 
@@ -407,12 +419,31 @@ facility_formatted <-
         c("Bureau of Prisons", "Department of Defense") ~ "Over 72",
       type_simplified == "Non-dedicated facility" &
         !is.na(over_under_72) ~ str_to_title(over_under_72),
-      is.na(over_under_72) ~ "Unknown"
+      TRUE ~ "Unknown"
     )
   ) |>
   arrange(name) |>
   anti_join(excluded_facilities, by = "detention_facility_code") |>
   anti_join(unused_detention_management_only, by = "detention_facility_code")
+
+# facilities no rule could classify, other than those we marked Unknown by hand
+unclassified_facilities <-
+  facility_formatted |>
+  filter(type_simplified == "Unknown", is.na(type_simplified_override))
+
+if (nrow(unclassified_facilities) > 0) {
+  warning(
+    "Facilities with type_simplified Unknown to add to ",
+    "classification_overrides: ",
+    str_c(
+      unclassified_facilities$detention_facility_code,
+      " (",
+      unclassified_facilities$name,
+      ")",
+      collapse = "; "
+    )
+  )
+}
 
 unreviewed_hyphens <-
   facility_formatted |>
@@ -507,7 +538,9 @@ facility_formatted_sf <-
 sf::st_write(
   facility_formatted_sf,
   "data/facilities-latest-sf.parquet",
-  delete_dsn = TRUE
+  delete_dsn = TRUE,
+  # newer GDAL versions add a geometry_bbox column by default
+  layer_options = "WRITE_COVERING_BBOX=NO"
 )
 
 temp_dir <- tempdir()

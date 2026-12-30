@@ -270,6 +270,20 @@ is_likely_street_address <- function(values) {
 
 facility_pivot <-
   facility_attributes |>
+  # fill a missing zip if every source with the same street and city agrees on it
+  group_by(
+    detention_facility_code,
+    street = str_to_lower(address),
+    town = str_to_lower(city)
+  ) |>
+  mutate(
+    zip = if (n_distinct(zip, na.rm = TRUE) == 1 && !anyNA(c(street, town))) {
+      first(zip, na_rm = TRUE)
+    } else {
+      zip
+    }
+  ) |>
+  ungroup() |>
   mutate(
     address_full = case_when(
       !is.na(address) ~ glue::glue(
