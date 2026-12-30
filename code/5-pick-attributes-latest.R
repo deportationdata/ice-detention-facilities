@@ -248,7 +248,8 @@ facility_attributes <-
   # County Jail", which name-matches to the main jail at 100 E 2nd St (MNROEMI)
   mutate(
     detention_facility_code = if_else(
-      detention_facility_code %in% "MNROEMI" &
+      detention_facility_code %in%
+        "MNROEMI" &
         source %in% "website" &
         str_detect(coalesce(address, ""), regex("dunbar", ignore_case = TRUE)),
       "MONROMI",
@@ -320,26 +321,20 @@ facility_latest_values <-
     cells_with_errors,
     by = c("detention_facility_code", "date", "source", "variable")
   ) |>
-  # ICE's website titles the dorm "Monroe County Jail", which reads as the main
-  # jail (MNROEMI); not in cells_with_errors because website dates change
-  filter(
-    !(detention_facility_code == "MONROMI" &
-      source == "website" &
-      variable == "name" &
-      str_to_lower(value) == "monroe county jail")
-  ) |>
   mutate(
     source_hierarchy = case_when(
-      # EOIR is not an ICE source, but its addresses are current, so it ranks
-      # with them
-      source %in% c(ice_sources, "eoir") ~ 1,
-      source %in% c("manual", "noccc_hold_rooms") ~ 2,
+      source == "manual" ~ 3,
+      source %in% ice_sources ~ 2,
+      # EOIR is not an ICE source, so it ranks below them, but its addresses
+      # are current, so it ranks above the other non-ICE sources (e.g. HIFLD)
+      source == "eoir" ~ 1,
       TRUE ~ 0
     )
   ) |>
+  filter(source != "noccc_hold_rooms") |>
   filter(
     variable == "address_full" |
-      !source %in% c("vera", "marshall", 'noccc_hold_rooms')
+      !source %in% c("vera", "marshall")
   ) |>
   # facility type is ICE's own designation, so take it only from ICE sources;
   # others (e.g. HIFLD's COUNTY / STATE / FEDERAL) use a different vocabulary
@@ -354,10 +349,7 @@ facility_latest_values <-
       is_likely_street_address(value)) |
       source == "manual",
     # hold rooms: after a manual entry, take the location from the 2022
-    # authorized list ahead of every other source. Later ICE lists (22955,
-    # 05655, 41855) often repeat an older hold room address, and this keeps
-    # address, address_full, city and zip coming from the same source. The
-    # list's zips are added in 1-process-authorized-list-2022.R.
+    # authorized list ahead of every other source
     case_when(
       source == "manual" ~ 2,
       str_ends(detention_facility_code, "HOLD") &

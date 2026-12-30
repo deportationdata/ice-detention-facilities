@@ -148,7 +148,7 @@ name_code_match <-
 
 # Hold rooms whose address has been verified by hand. Every other hold room's
 # address is blanked in facility_final below. Each entry needs an address and
-# coordinates, usually from inputs/addresses_manual2.csv; this is checked after
+# coordinates, usually from inputs/manual_overrides.csv; this is checked after
 # facility_final is built.
 hold_rooms_verified <- c(
   "SNDHOLD",
@@ -271,7 +271,7 @@ hold_rooms_verified <- c(
   "INPHOLD", # 7355 Woodland Dr., Indianapolis, IN - ICE kiosk list; https://habeasdockets.org/media/documents/71988188/013_08305826953-12d0fca4b012.pdf
   "LSFHOLD", # 27991 Buena Vista Blvd, Los Fresnos, TX - https://www.ice.gov/doclib/foia/dfra-ero/2011PortIsabelServiceProcessingCenterG324A.pdf; https://www.ice.gov/doclib/foia/prea_audit/portIsabel_SPC_Jun11-13_2024.pdf; https://assets.aclu.org/live/uploads/2024/09/2024-8-9-ICE-detention-expansion-FOIA-FILED47.pdf
   "SFDHOLD", # 2708 N. 1st Ave., Sioux Falls, SD - GSA notice 7SD2005; Declaration D. Minn 26-cv-01393 #12 pg. 3; lease LSD14570 (notice 7SD2005 names ICE, requires sally port); govt filing, taken to ICE office in Sioux Falls for processing: https://habeasdockets.org/dockets/docket/21093/document/196599/
-  "SJUHOLD", # Luis Muñoz Marín International Airport, international arrivals terminal area, Carolina, PR 00979 (manual entry in inputs/addresses_manual2.csv; ICE sources say San Juan, the airport is in Carolina) - ICE facility list (FOIA 22955); https://www.cbp.gov/newsroom/local-media-release/cbp-announces-renovations-sju-federal-inspection-station
+  "SJUHOLD", # Luis Muñoz Marín International Airport, international arrivals terminal area, Carolina, PR 00979 (manual entry in inputs/manual_overrides.csv; ICE sources say San Juan, the airport is in Carolina) - ICE facility list (FOIA 22955); https://www.cbp.gov/newsroom/local-media-release/cbp-announces-renovations-sju-federal-inspection-station
   "SAIHOLD", # Joeten Gualo Rai Center, Unit 2, Chalan Pale Arnold & Europa Pl, Gualo Rai, Saipan, MP 96950 (ICE office in Saipan) - address: https://www.ice.gov/contact/check-in?page=4; https://sam.gov/workspace/contract/opp/6c67d511c7b939b47916363e040507bf/view; https://sam.gov/workspace/contract/opp/fada1fcc97ae4e20b48ce1fcbeb89d16/view; https://www.doi.gov/sites/default/files/uploads/CNMI_Immigration_Dec_2012_Presidential_Report_FINAL.pdf; https://www.mvariety.com/news/local/ice-custody-continues-for-israeli-national-updated/article_cc9e024d-a425-59fb-8fb9-246237bc0152.html
   "CHSHOLD", # 36 Jacobson Drive, Unit 4, Poca, WV 25159 - https://www.wvgazettemail.com/news/legal_affairs/west-virginias-ice-processing-center-moves-from-charleston-to-poca-heres-why/article_ab76e896-5a31-5495-bb07-14e3c7f4d424.html; https://www.courtlistener.com/docket/75311578/29/dominguez-dominguez-v-venturella/
 

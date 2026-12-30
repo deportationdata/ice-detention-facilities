@@ -11,7 +11,7 @@ set -e
 # 2022 authorized facility list (depends only on
 # inputs/ice-authorized-facilities-2022/)
 Rscript code/1-process-authorized-list-2022.R
-# Manual address overrides (depends only on inputs/addresses_manual2.csv)
+# Manual address overrides (depends only on inputs/manual_overrides.csv)
 Rscript code/1-process-manual-edits.R
 # Recent stays per facility (public GitHub file), for the booking-error check in
 # 8-format-dataset.R
