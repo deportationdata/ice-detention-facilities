@@ -147,7 +147,6 @@ facility_attributes_unmatched_manual <-
     "CBP SAN YSIDRO POE"                                                        , "CA"          , "XXSANYD"                ,
     "CTR FAM SVS JUNTOS PRF"                                                    , "NJ"          , "XXSVSJU"                ,
     "BEST WESTERN PLUS EL PASO AIRPORT HOTEL & CONFEREN"                        , "TX"          , "XXBESTW"                ,
-    "SUPER  BY WYNDHAM"                                                         , "TX"          , "XXSUPER"                ,
     "PHARR POLICE DEPT"                                                         , "TX"          , "XXPHARR"                ,
     "OMDC ENV USBP OFO TRNSPT"                                                  , "CA"          , "XXOMDCE"                ,
     "TIMBER RIDGE SCHOOL"                                                       , "VA"          , "XXTIMBR"                ,
@@ -362,16 +361,6 @@ facility_latest_values <-
       c("address", "address_full") &
       is_likely_street_address(value)) |
       source == "manual",
-    # hold rooms: after a manual entry, take the location from the 2022
-    # authorized list ahead of every other source
-    case_when(
-      source == "manual" ~ 2,
-      str_ends(detention_facility_code, "HOLD") &
-        source == "authorized_list_2022" &
-        variable %in% c("address", "address_full", "city", "zip") ~
-        1,
-      TRUE ~ 0
-    ),
     source_hierarchy,
     variable == "name" & source == "website",
     date,

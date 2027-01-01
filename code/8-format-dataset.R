@@ -437,7 +437,7 @@ unclassified_facilities <-
   filter(type_simplified == "Unknown", is.na(type_simplified_override))
 
 if (nrow(unclassified_facilities) > 0) {
-  warning(
+  stop(
     "Facilities with type_simplified Unknown to add to ",
     "classification_overrides: ",
     str_c(

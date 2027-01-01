@@ -250,7 +250,6 @@ fuzzy_matches_manual <- tribble(
   "INH STATE PRISON FOR WOMEN"                                   , "NH STATE PRISON FOR WOMEN"                   , "NH"   , "NHSPWOM"                , "80"               ,
   "INS/WACKENHUT CON/FAC"                                        , "INS/WACKENHUT CON/FAC, NY"                   , "NY"   , "QUEICDF"                , "99"               ,
   "IONIA CO."                                                    , "IONIA CO., IONIA, MI."                       , "MI"   , "IONIAMI"                , "86"               ,
-  "JFK INTERNATIONAL AP - T"                                     , "JFK INTERNATIONAL AP - T7"                   , "NY"   , "JFKTSNY"                , "98"               ,
   "JOE CORLEY ICE PROCESSING CENTER"                             , "JOE CORLEY PROCESSING CTR"                   , "TX"   , "JCRLYTX"                , "94"               ,
   "Joe Corley Processing Center"                                 , "JOE CORLEY PROCESSING CTR"                   , "TX"   , "JCRLYTX"                , "97"               ,
   "KARNES COUNTY IMMIGRATION PROCESSING CENTER"                  , "KARNES CO IMMIGRATION PROCESS CTR"           , "TX"   , "KRNRCTX"                , "98"               ,
@@ -461,8 +460,6 @@ fuzzy_matches_manual <- tribble(
   "FT LAUDERDALE BEHAVIOR HLTH CTR"                              , "FT LAUDERDALE BEHAVOR HLTH CTR"              , "FL"   , "FLBHCFL"                , NA                 ,
   "GRADY COUNTY JAIL"                                            , "GRADY COUNTY LAW ENFORCEMENT CTR"            , "OK"   , "GCLECOK"                , NA                 ,
   "MCCOOK DETENTION CENTER"                                      , "MCCOOK DETENTION CENTER"                     , "NE"   , "NEMCCOI"                , NA                 ,
-  "SUPER  BY WYNDHAM"                                            , "SUPER 8 BY WYNDHAM"                          , "TX"   , "SUPHDTX"                , NA                 ,
-  "THOMAS HAVINS SA (TH/)"                                       , "THOMAS HAVINS SA (TH/82)"                    , "TX"   , "TXSJHAV"                , NA                 ,
 
   # new on website
   "Ward County Detention Center"                                 , "WARD COUNTY JAIL"                            , "ND"   , "WARDCND"                , NA                 ,

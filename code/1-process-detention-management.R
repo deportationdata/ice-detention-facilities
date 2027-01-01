@@ -52,8 +52,11 @@ facilities_df <-
 facilities_df <-
   facilities_df |>
   mutate(
-    # a few names have footnotes in them in the excel, remove those numbers
-    name = str_remove_all(name, "\\d"),
+    # remove footnote markers ("CENTER3", "Jail***"), keep digits that are
+    # part of the name ("SUPER 8", "#2", "T7")
+    name = name |>
+      str_remove("(?<=[A-Za-z]{3})\\d$") |>
+      str_remove("\\*+$"),
     # misspelling
     city = case_match(
       city,
@@ -130,6 +133,32 @@ facilities_df <-
     ),
     .by = c(name, city)
   )
+
+# names where the digit is part of the name; stop on any new one
+names_with_digits_reviewed <- c(
+  "CASA GUADALUPE #2",
+  "CASA GUADALUPE #3",
+  "JFK INTERNATIONAL AP - T7",
+  "MARYVILLE 1 DES PLAINES",
+  "MARYVILLE 2 EISENBURG",
+  "SOUTHWEST KEY #946",
+  "SUPER 8 BY WYNDHAM",
+  "THOMAS HAVINS SA (TH/82)"
+)
+
+names_with_digits_unreviewed <-
+  facilities_df |>
+  filter(str_detect(name, "\\d"), !name %in% names_with_digits_reviewed) |>
+  distinct(name) |>
+  pull(name)
+
+if (length(names_with_digits_unreviewed) > 0) {
+  stop(
+    "Detention statistics names with a digit to review (footnote marker or ",
+    "part of the name?): ",
+    str_c(names_with_digits_unreviewed, collapse = "; ")
+  )
+}
 
 # average daily population, summed over ICE's four sex by criminality
 # columns; NA where a release lists a facility with all four cells blank
