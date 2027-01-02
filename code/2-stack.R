@@ -34,6 +34,9 @@ facilities_2015 <-
 facilities_2017 <-
   arrow::read_parquet("data/facilities-2017.parquet")
 
+facilities_authorized_2022 <-
+  arrow::read_parquet("data/facilities-authorized-list-2022.parquet")
+
 facilities_dedicated_nondedicated <-
   arrow::read_parquet("data/facilities-dedicated-nondedicated.parquet")
 
@@ -138,6 +141,11 @@ facility_attributes <-
       select(any_of(all_fields), date),
     "2015" = facilities_2015 |>
       select(any_of(all_fields), date),
+    "authorized_list_2022" = facilities_authorized_2022 |>
+      # rows whose code and name disagree with the other sources; see
+      # 1-process-authorized-list-2022.R
+      filter(!code_name_conflict) |>
+      select(any_of(all_fields), date),
     "05655" = detentions_05655 |>
       select(any_of(all_fields), date),
     "51185" = facilities_51185 |> # 2007 facilities list
@@ -149,7 +157,7 @@ facility_attributes <-
     "website" = facility_addresses_from_ice_website |>
       select(any_of(all_fields), date),
     "detention_management" = facilities_detention_management |>
-      select(any_of(all_fields), date),
+      select(any_of(all_fields), any_population_since_2025, date),
     "41855" = detentions_41855 |>
       select(any_of(all_fields), date),
     "22955" = detentions_22955 |>

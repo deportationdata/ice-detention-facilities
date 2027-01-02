@@ -68,24 +68,11 @@ facility_list <-
     "data/facilities-attributes-cleaned-with-codes.parquet"
   ) |>
   filter(
-    source %in%
-      c(
-        "05655",
-        "2015",
-        "2017",
-        "22955",
-        "41855",
-        "51185",
-        "dedicated",
-        "detention_management",
-        "detentions",
-        # "eoir",
-        "hrw",
-        "website"
-      ),
+    source %in% ice_sources,
     date >= as.Date("2025-01-01")
   ) |>
-  distinct(detention_facility_code)
+  distinct(detention_facility_code) |>
+  union(tibble(detention_facility_code = facility_list_exceptions))
 
 facility_latest_values <-
   arrow::read_parquet(
@@ -159,6 +146,23 @@ name_code_match <-
     "data/facilities-name-code-match.parquet"
   )
 
+# hold rooms with a hand-verified address and the evidence for each; every
+# other hold room's address is blanked below
+hold_rooms_checked <-
+  read_csv(
+    "inputs/hold-rooms-verified.csv",
+    col_types = cols(verified = col_logical(), .default = col_character())
+  )
+
+if (anyDuplicated(hold_rooms_checked$detention_facility_code) > 0) {
+  stop("inputs/hold-rooms-verified.csv lists a hold room more than once")
+}
+
+hold_rooms_verified <-
+  hold_rooms_checked |>
+  filter(verified) |>
+  pull(detention_facility_code)
+
 facility_final <-
   facility_list |>
   as_tibble() |>
@@ -214,122 +218,15 @@ facility_final <-
   ) |>
   select(-latitude_manual, -longitude_manual) |>
   select(-aor) |>
-  # Hold rooms whose currently-picked address comes from NOCCC research that
-  # doesn't hold up on review (see audit notes). Blank address/city/zip/lat/lon
-  # so downstream spatial joins (county, CBSA, CSA, field office, courts) also
-  # come back NA; keep state so the record still sits in the right jurisdiction.
+  # Hold rooms whose current address is not hand-verified. Their address
+  # and everything placed from it is blanked after the spatial joins below, so
+  # that city and county can be kept where they hold for any plausible address.
+  # MSF and BIINCCO are flagged too: no ICE source gives their address.
   mutate(
-    across(
-      c(address_full, address, city, zip, latitude, longitude),
-      ~ if_else(
-        str_ends(detention_facility_code, "HOLD") &
-          # don't blank out hand-verified hold facilities
-          !detention_facility_code %in%
-            c(
-              "SNDHOLD",
-              "SNJHOLD",
-              "VENHOLD",
-              "ALMHOLD",
-              "DENHOLD",
-              "DURHOLD",
-              "GSCHOLD",
-              "ORLHOLD",
-              "ATLHOLD",
-              "BOSHOLD",
-              "BALHOLD",
-              "SPMHOLD",
-              "EUGHOLD",
-              "POOHOLD",
-              "YRKHOLD",
-              "PROHOLD",
-              "OGUHOLD",
-              "STAHOLD",
-              "OKCHOLD",
-              "LOSHOLD",
-              "BSAHOLD",
-              "RMKHOLD",
-              "PRLHOLD",
-              "SEAHOLD",
-              "HOUHOLD",
-              "JAXHOLD",
-              "WASHOLD",
-              "OMAHOLD",
-              "NORHOLD",
-              "IMPHOLD",
-              "NYCHOLD",
-              "YAKHOLD",
-              "MEDHOLD",
-              "HHWHOLD",
-              "ANCHOLD",
-              "IWAHOLD",
-              "SAJHOLD",
-              "RCMHOLD",
-              "CBPHOLD",
-              "ETWHOLD",
-              "FSAHOLD",
-              "LRAHOLD",
-              "PHOHOLD",
-              "FREHOLD",
-              "REDHOLD",
-              "SAAHOLD",
-              "SACHOLD",
-              "SFRHOLD",
-              "SMAHOLD",
-              "KROHOLD",
-              "CRIHOLD",
-              "WICHOLD",
-              "NOLHOLD",
-              "SALHOLD",
-              "POMHOLD",
-              "STLHOLD",
-              "HELHOLD",
-              "ALBHOLD",
-              "CIPHOLD",
-              "PITHOLD",
-              "WPOHOLD",
-              "COAHOLD",
-              "MEMHOLD",
-              "NSVHOLD",
-              "DALHOLD",
-              "SNAHOLD",
-              "YUMHOLD",
-              "SBDHOLD",
-              "PUEHOLD",
-              "DVDHOLD",
-              "FMYHOLD",
-              "MIAHOLD",
-              "TAMHOLD",
-              "SAVHOLD",
-              "AGAHOLD",
-              "BOIHOLD",
-              "CHIHOLD",
-              "OAKHOLD",
-              "BILHOLD",
-              "CLTHOLD",
-              "RDUHOLD",
-              "GRIHOLD",
-              "MLJHOLD",
-              "LASHOLD",
-              "BUFHOLD",
-              "CHMHOLD",
-              "CMDHOLD",
-              "TULHOLD",
-              "KNXHOLD",
-              "MCAHOLD",
-              "MTGHOLD",
-              "SAGHOLD",
-              "STDHOLD",
-              "SLCHOLD",
-              "FDLHOLD",
-              "RICHOLD",
-              "SPOHOLD",
-              "WNTHOLD",
-              "MILHOLD"
-            ),
-        NA,
-        .x
-      )
-    )
+    address_unverified = detention_facility_code %in%
+      c("MSF", "BIINCCO") |
+      str_ends(detention_facility_code, "HOLD") &
+        !detention_facility_code %in% hold_rooms_verified
   ) |>
   st_as_sf(
     coords = c("longitude", "latitude"),
@@ -359,6 +256,110 @@ facility_final <-
   ) |>
   st_join(cbsa_sf, join = st_within) |>
   st_join(csa_sf, join = st_within) |>
+  mutate(
+    across(
+      c(address_full, address, zip, latitude, longitude),
+      ~ if_else(address_unverified, NA, .x)
+    ),
+    # the rest stay only if every plausible location is in the same one; city
+    # means inside the city limits, not just the mailing address. Each of these
+    # applies only while the address is unverified: once a code is on the
+    # hand-verified list above, its city, county and the rest are kept.
+    city = if_else(
+      (address_unverified &
+        detention_facility_code %in%
+          c(
+            "MSF",
+            "BIINCCO",
+            "ATTHOLD", # GSA sought replacement space well beyond Athens in 2022
+            "CMDHOLD", # Town of Batavia (outside the City) or Cheektowaga
+            "PDNHOLD", # El Paso or Del Rio
+            "SNJHOLD", # San Jose, Morgan Hill or Stockton
+            # mailing city only: site is, or may be, outside the city limits
+            "CRPHOLD", # on the Corpus Christi city line
+            "GRRHOLD", # outside Greer
+            "NBGHOLD", # Town of Newburgh, not the City
+            "PKEHOLD", # Blooming Grove Township, not Hawley
+            "SAGHOLD" # one possible site is outside San Angelo
+          )) |
+        # verified or not: St. Thomas is an island, not a city
+        detention_facility_code == "CHAHOLD",
+      NA,
+      city
+    ),
+    across(
+      c(county, county_fips_code, state_fips_code),
+      ~ if_else(
+        address_unverified &
+          detention_facility_code %in%
+            c(
+              "MSF",
+              "BIINCCO",
+              "ATTHOLD", # GSA search area covered several counties
+              "CMDHOLD", # Genesee or Erie County
+              "PDNHOLD", # El Paso or Val Verde County
+              "SNJHOLD" # Santa Clara or San Joaquin County
+            ),
+        NA,
+        .x
+      )
+    ),
+    across(
+      starts_with("core_based_statistical_area"),
+      ~ if_else(
+        address_unverified &
+          detention_facility_code %in%
+            c(
+              "MSF",
+              "BIINCCO",
+              "ATTHOLD", # Athens, Tyler, Palestine or none
+              "CMDHOLD", # Batavia or Buffalo-Cheektowaga
+              "PDNHOLD", # El Paso or Del Rio
+              "SNJHOLD" # San Jose or Stockton
+            ),
+        NA,
+        .x
+      )
+    ),
+    across(
+      starts_with("combined_statistical_area"),
+      ~ if_else(
+        address_unverified &
+          detention_facility_code %in%
+            c(
+              "MSF",
+              "BIINCCO",
+              "ATTHOLD", # Dallas-Fort Worth, Tyler or none
+              "CMDHOLD", # Rochester-Batavia-Seneca Falls or Buffalo-Cheektowaga-Olean
+              "PDNHOLD" # El Paso or none
+            ),
+        NA,
+        .x
+      )
+    ),
+    field_office = if_else(
+      address_unverified &
+        detention_facility_code %in%
+          c("MSF", "BIINCCO", "PDNHOLD"), # PDNHOLD: El Paso or San Antonio
+      NA,
+      field_office
+    ),
+    federal_court_district_of_confinement = if_else(
+      address_unverified &
+        detention_facility_code %in%
+          c("MSF", "BIINCCO", "SNJHOLD"), # SNJHOLD: Northern or Eastern California
+      NA,
+      federal_court_district_of_confinement
+    ),
+    # the circuit is the same for every plausible hold room location
+    federal_court_circuit_of_confinement = if_else(
+      address_unverified &
+        detention_facility_code %in% c("MSF", "BIINCCO"),
+      NA,
+      federal_court_circuit_of_confinement
+    )
+  ) |>
+  select(-address_unverified) |>
   mutate(
     federal_court_circuit_of_confinement = case_when(
       # 48 USC 1613(a) specifies that the Virgin Islands are in the 3st Circuit
@@ -414,6 +415,37 @@ facility_final <-
   ) |>
   relocate(state_fips_code, .after = state) |>
   relocate(detention_facility_code_alt, .after = detention_facility_code)
+
+# a hold room marked verified must be in the dataset once, with an address and
+# coordinates to publish
+hold_rooms_verified_incomplete <-
+  tibble(detention_facility_code = hold_rooms_verified) |>
+  left_join(
+    facility_final |>
+      select(
+        detention_facility_code,
+        address,
+        address_full,
+        latitude,
+        longitude
+      ),
+    by = "detention_facility_code"
+  ) |>
+  filter(
+    n() > 1 | if_any(c(address, address_full, latitude, longitude), is.na),
+    .by = detention_facility_code
+  )
+
+if (nrow(hold_rooms_verified_incomplete) > 0) {
+  stop(
+    "Hold rooms in hold_rooms_verified that are listed twice, missing from ",
+    "the dataset, or missing an address or coordinates: ",
+    str_c(
+      unique(hold_rooms_verified_incomplete$detention_facility_code),
+      collapse = ", "
+    )
+  )
+}
 
 duplicate_facilities_to_remove <-
   facility_final |>

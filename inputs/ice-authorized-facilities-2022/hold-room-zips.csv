@@ -1,0 +1,55 @@
+detention_facility_code,address,city,state,zip,zip_source
+ABQHOLD,5441 Watson Dr SE,Albuquerque,NM,87106,manual
+ATLHOLD,77 Forsyth Street Nw,Atlanta,GA,30303,05655; 2017; 41855
+AUSHOLD,300 8th St,Austin,TX,,
+BALHOLD,Fallon Federal Bldg; 31 Hopkins Plaza,Baltimore,MD,21201,manual
+BKLHOLD,800 Truxton Avenue,Bakersfield,CA,93301,manual
+BOIHOLD,1185 S Vinnell Way,Boise,ID,83709,manual
+BSAHOLD,1930 Beach ave.,Chicago,IL,60155,manual
+CAMHOLD,321 Cortez Circle,Camarillo,CA,93012,"manual (VENHOLD, same address)"
+CLEHOLD,1240 E 9th St,Cleveland,OH,44199,05655; 2017
+CLMHOLD,50 W Broad St,Columbus,OH,,
+CLTHOLD,6103 Tyvola Center Dr,Charlotte,NC,,
+CRIHOLD,"401 1st SE, Suite103",Cedar Rapids,IA,,
+DALHOLD,8101 North Stemmons Freeway,Dallas,TX,75247,manual
+DENHOLD,12445 E. Caley Ave,Centennial,CO,80111,manual
+DSMHOLD,210 Walnut Street,Des Moines,IA,50309,manual
+FREHOLD,733 L. Street,Fresno,CA,93721,manual
+HARHOLD,450 Main St,Hartford,CT,06103,manual
+HBGHOLD,263 Neff Ave,Harrisonburg,VA,22801,marshall
+HELHOLD,2800 Skyway Drive,Helena,MT,59602,manual
+HLGHOLD,1717 Zoy Street,Harlingen,TX,78552,manual
+HOUHOLD,"15850 Export Plaza Drive, C-Bldg",Houston,TX,,
+IWAHOLD,6335 S Downwind,Mesa,AZ,85212,manual
+KANHOLD,11125 NW Ambassador Dr Suite 100,Kansas City,MO,64153,manual
+LOSHOLD,300 N. Los Angeles St. B-18,Los Angeles,CA,90012,manual
+LVGHOLD,501 S. Las Vegas Blvd,Las Vegas,NV,89101,manual
+MILHOLD,310 Knapp St,Milwaukee,WI,53202,manual
+NEWHOLD,"970 Broad St, 13th Floor",Newark,NJ,07102,manual
+NORHOLD,5280 Henneman Dr,Norfolk,VA,23513,05655; 2017
+NRPHOLD,300 E. 3rd Street,North Platte,NE,69101,manual
+OKCHOLD,4400 SW 44th,Oklahoma City,OK,73119,05655; 2017
+ORLHOLD,9403 Tradeport Dr,Orlando,FL,32827,05655; 2017; 41855
+PHIHOLD,1600 Callowhill St,Philadelphia,PA,19130,05655; 2017; 41855
+PHOHOLD,2035 North Central Ave,Phoenix,AZ,85004,manual
+POOHOLD,4310 SW Macadam,Portland,OR,97239,manual
+RCMHOLD,9200 Arboretum Parkways,Richmond,VA,23236,manual
+RIIHOLD,211 19th Street,Rock Island,IL,61201,manual
+RPCHOLD,1675 SAMCO ROAD,Rapid City,SD,57702,2017
+SAAHOLD,"34 Civic Center, Room 520",Santa Ana,CA,92701,manual
+SACHOLD,650 Capitol Mall,Sacramento,CA,95814,manual
+SAJHOLD,651 Federal Drive Suite 104,Guaynabo,PR,,
+SBDHOLD,655 West Rialto Ave,San Bernadino,CA,92410,manual
+SEAHOLD,12500 Tukwilla International Blvd,SEATTLE,WA,98168,manual
+SFDHOLD,300 E. 8th St,Sioux Falls,SD,,
+SFRHOLD,630 Sansome St.,San Francisco,CA,94111,manual
+SNAHOLD,3523 Crosspoint,San Antonio,TX,78217,manual
+SNDHOLD,880 Front Street,San Diego,CA,92101,manual
+SPGHOLD,4715 W. Junction St.,Springfield,MO,65802,manual
+SPMHOLD,2901 METRO DRIVE STE 100,Bloomington,MN,55425,2017
+STLHOLD,"1222 Spruce Street, Room 1100",Saint Louis,MO,63103,manual
+TAMHOLD,5524 W. Cypress,Tampa,FL,33607,manual
+TUCHOLD,6431 Country Club Dr,Tuscon,AZ,85706,manual
+WASHOLD,14797 Murdock Street,Chantilly,VA,20151,manual
+WICHOLD,"555 N. Woodlawn, BLdg 4",Wichita,KS,67208,manual
+YUMHOLD,3911 S. PICO AVE.,Yuma,AZ,85365,manual

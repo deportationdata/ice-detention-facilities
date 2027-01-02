@@ -1,8 +1,10 @@
 #!/bin/bash
 set -e
 
+Rscript code/1-process-authorized-list-2022.R
 Rscript code/1-process-dedicated-nondedicated.R
 Rscript code/1-process-detention-data.R
+Rscript code/1-process-recent-stays.R
 Rscript code/1-process-detention-management.R
 Rscript code/1-process-eoir-data.R
 Rscript code/1-process-federal-court-districts.R
