@@ -45,19 +45,23 @@ classification_overrides <-
   ) |>
   select(-note)
 
-# codes in ICE's booking data that are not detention facilities
-# BPC: ICE's data still show stays here (32 since Jan 1 2025, the latest in July
-# 2026), but the Boston SPC has closed, so we exclude it anyway
-excluded_facilities <-
-  tribble(
-    ~detention_facility_code , ~note           ,
-    "BPC"                    , "closed"        ,
-    "AFRC"                   , "closed"        ,
-    "LIRSFCO"                , "ORR"           ,
-    "BARRECA"                , "booking error" ,
-    "NATJVWY"                , "booking error" ,
-    "EPCJUVI"                , "booking error"
+# codes in ICE's booking data that we leave out of the dataset, with the reason
+# and evidence for each, in inputs/excluded-facilities.csv; that file also
+# records codes we considered excluding and kept, which stay in the dataset
+excluded_facilities_checked <-
+  read_csv(
+    "inputs/excluded-facilities.csv",
+    col_types = cols(.default = col_character())
   )
+
+if (anyDuplicated(excluded_facilities_checked$detention_facility_code) > 0) {
+  stop("inputs/excluded-facilities.csv lists a facility more than once")
+}
+
+excluded_facilities <-
+  excluded_facilities_checked |>
+  filter(str_starts(decision, "excluded")) |>
+  select(detention_facility_code, note = category)
 
 # a few stray bookings are expected at the booking errors
 # check if there are more than a few
